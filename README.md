@@ -128,6 +128,10 @@ src/selfstock/
   experiment.py   the 4-condition comparison experiment
   cli.py          generate / learn / ask / experiment
 DESIGN.md         the method, the holes taxonomy, pre-registered readings
+prompts/agent_system.md   the agent's operating instructions — an epistemic
+                          discipline (research first, TTP discovery, decompose,
+                          gap finding, experimentation mode), loaded by both
+                          phases; its sha256 is recorded in every run's results
 ```
 
 ## License

@@ -181,9 +181,9 @@ def _openai_chat_fn(model: str = "gpt-4o-mini"):
     return chat
 
 
-_LEARN_SYSTEM = """You are an agent in a learning phase, following a research loop: \
-research, hypothesise, experiment, conclude. You have seed terms for an area you may \
-not know, and tools exposed as JSON actions, one per reply:
+_TOOL_PROTOCOL = """You are in the learning phase. Your operating instructions are the \
+agent system prompt above; what follows is only the tool protocol. You have seed \
+terms for an area you may not know, and tools exposed as JSON actions, one per reply:
 {"action": "search", "query": "..."} — search the source corpus
 {"action": "read", "doc_id": "..."} — read a document found by search
 {"action": "store", "doc_id": "..."} — store a read document as source evidence
@@ -208,8 +208,10 @@ class LLMDriver:
         self.max_steps = max_steps
 
     def learn(self, seed_terms: list[str], ctx: LearningContext) -> None:
+        from .prompts import load_agent_prompt
+        system = load_agent_prompt() + "\n\n---\n\n" + _TOOL_PROTOCOL
         messages = [
-            {"role": "system", "content": _LEARN_SYSTEM},
+            {"role": "system", "content": system},
             {"role": "user", "content": "Seed terms:\n" + "\n".join(f"- {t}" for t in seed_terms)
              + (f"\n\nBench simulator path: {ctx.simulator_path}" if ctx.simulator_path else "")},
         ]
@@ -262,8 +264,10 @@ class LLMDriver:
         context = "\n\n".join(retrieved) if retrieved else "(no knowledge available)"
         if seed_terms_text:
             context = f"Seed terms for the area:\n{seed_terms_text}\n\n{context}"
+        from .prompts import load_agent_prompt
         messages = [
-            {"role": "system", "content": "Answer the question from the knowledge provided. "
+            {"role": "system", "content": load_agent_prompt()
+             + "\n\n---\n\nTask phase: answer the question from the knowledge provided. "
              "If the knowledge does not contain the answer, reply exactly: unknown"},
             {"role": "user", "content": f"Knowledge:\n{context}\n\nQuestion: {question}"},
         ]

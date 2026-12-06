@@ -74,7 +74,9 @@ def run_experiment(out_dir: str | Path, seed: int = 1234, driver=None,
     corpus_dir = domain_dir / "corpus"
     embedder = embedder or HashingEmbedder()
     driver = driver or ScriptedDriver()
+    from .prompts import agent_prompt_sha256
     results: dict = {"domain": domain.name, "seed": seed,
+                     "agent_prompt_sha256": agent_prompt_sha256(),
                      "n_questions": len(questions), "conditions": {}}
 
     # A: no KB, no seed page. The TaskAgent is constructed with kb=None —

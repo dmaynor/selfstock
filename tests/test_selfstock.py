@@ -129,6 +129,38 @@ class ScoringAndIsolationTests(unittest.TestCase):
         self.assertEqual(agent.meter.retrieval_calls, 0)
 
 
+class AgentPromptTests(unittest.TestCase):
+    def test_prompt_file_exists_and_carries_the_discipline(self):
+        from selfstock.prompts import load_agent_prompt, prompt_path
+        self.assertIsNotNone(prompt_path())
+        text = load_agent_prompt().lower()
+        for needle in ["research first", "ttp", "decompose", "gap",
+                       "hypothesis", "prediction", "never fill a gap",
+                       "cites the evidence", "failed"]:
+            self.assertIn(needle, text, needle)
+
+    def test_llm_driver_sends_prompt_as_system_message(self):
+        from selfstock.drivers import LLMDriver
+        from selfstock.prompts import load_agent_prompt
+        seen = {}
+
+        def fake_chat(messages):
+            seen.setdefault("first_system", messages[0]["content"])
+            return '{"action": "done"}'
+
+        driver = LLMDriver(chat_fn=fake_chat)
+        with tempfile.TemporaryDirectory() as tmp:
+            from selfstock.learn import Budget, make_learning_context
+            from selfstock.embeddings import HashingEmbedder
+            domain = generate_domain(seed=5)
+            write_domain(domain, Path(tmp) / "dom")
+            ctx = make_learning_context(Path(tmp) / "agent",
+                                        Path(tmp) / "dom" / "corpus",
+                                        HashingEmbedder(), budget=Budget())
+            driver.learn(domain.seed_terms, ctx)
+        self.assertIn(load_agent_prompt()[:200], seen["first_system"])
+
+
 class EndToEndTests(unittest.TestCase):
     def test_experiment_runs_and_reports_per_category(self):
         with tempfile.TemporaryDirectory() as tmp:

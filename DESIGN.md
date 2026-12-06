@@ -193,7 +193,39 @@ experiments, entries, tokens) is reported next to C's zero learning
 cost and both task-phase meters. A D win bought at absurd learning
 cost is H3, not H1.
 
-## 8. Limitations of v0
+## 8. The agent system prompt
+
+The agent's operating instructions are a first-class artifact of the
+harness: **`prompts/agent_system.md`**, loaded by both the learning
+and task phases (never copied into code), with its sha256 recorded in
+every experiment run's results.
+
+The prompt prescribes an *epistemic discipline* — how to know — not a
+task workflow:
+
+1. **Research first** — multiple independent search strategies for any
+   important fact; record failed searches, not only successes.
+2. **Tool and TTP discovery** — the agent is expected to discover
+   tactics, techniques, procedures, and tools for its area; where a
+   capability is missing, look for or build the tool, test it, and
+   store the TTP as an evidence-backed KB entry for reuse.
+3. **Decompose** — break retrieved material into atomic claims,
+   parameters, mechanisms, and open questions; store decomposed
+   entries, not raw dumps; cross-check claims and flag conflicts.
+4. **Gap finding** — after decomposition, enumerate the gaps
+   (missing parameters, undescribed behaviour, undisclosed internals,
+   conflicting sources); for each, run additional targeted searches.
+5. **Experimentation mode** — a gap that survives targeted searching
+   (or an irreconcilable conflict, or a named black box) activates it:
+   hypothesis → prediction → smallest discriminating experiment → raw
+   results stored as evidence → a conclusion citing that evidence, or
+   the gap recorded as still open. **Never fill a gap with a plausible
+   invention; an honestly recorded open gap is a valid KB entry.**
+6. **Conclusions discipline** — every conclusion cites evidence,
+   marks confidence/verifiability, and distinguishes experiment-derived
+   from source-derived knowledge.
+
+## 9. Limitations of v0
 
 * The scripted driver is extractive; it demonstrates the pipeline, not
   model judgement. Real-model results may differ in either direction.
