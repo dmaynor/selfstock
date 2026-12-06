@@ -15,7 +15,7 @@ The monitor is a **safety monitor**. It has two faces:
 
 ```bash
 PYTHONPATH=protocol python3 -m lantern.monitor stats      # live counters
-PYTHONPATH=protocol python3 -m lantern.monitor sessions   # session rows
+PYTHONPATH=protocol python3 -m lantern.monitor sessions   # session rows (with each session's mode)
 PYTHONPATH=protocol python3 -m lantern.monitor tail --n 20
 PYTHONPATH=protocol python3 -m lantern.monitor watch      # live dashboard
 PYTHONPATH=protocol python3 -m lantern.monitor check --db lantern.db
@@ -36,6 +36,14 @@ PYTHONPATH=protocol LANTERN_DB=lantern.db \
 Started this way, the control-site process also runs the periodic
 safety sweep (default every 5 s, `--check-interval`). Light and dark
 themes, visible toggle, OS preference by default.
+
+The site has a **Sessions & modes** view: every session with its
+mode badge (SECURED / UNSECURED / DEMO MODE), its mode source, and
+the recorded mode events. Flags raised under rules S11–S13
+(safety-rules.md) concern mode contradictions and integrity
+failures; each flag records the session's mode at the time it was
+raised, and its evidence rows are the recorded session, message,
+and integrity-failure rows, as with every rule.
 
 ## Flag lifecycle
 

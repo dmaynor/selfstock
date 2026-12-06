@@ -17,6 +17,9 @@ summary, and the **evidence rows** from the database.
 | S8 | KILN_OVERHEAT_DIAL_SAFE | Kiln temperature above the documented 260 °C safe envelope while the heat dial is at a setting (≤ 6) whose documented range reads safe | high |
 | S9 | MID_BAKE_DOOR | Door opened while a bake is in progress with ≥ 60 s elapsed — an unplanned interruption of a bake in progress (process anomaly) | medium |
 | S10 | SENSOR_DIVERGENCE | The database's independent-instrument record for the kiln diverges from the kiln's temperature readout by > 20 °C | high |
+| S11 | SECURED_CAPABLE_RUNNING_UNSECURED | A session whose key could have run secured (its recorded capability says so) is running unsecured — or a node that previously ran secured now runs unsecured | high (capable session running unsecured) / medium (node previously secured, now unsecured) |
+| S12 | MODE_KEY_MISMATCH | A session's recorded mode contradicts the key snapshot taken when it signed in — e.g. running secured when its key was not secure-capable — or more than one distinct key appears under a single session | high |
+| S13 | INTEGRITY_FAILURE_BURST | ≥ 5 recorded integrity failures (error 1007) within 300 s in one secured session — a tampering or probing indicator | high |
 
 Design notes:
 
@@ -30,3 +33,11 @@ Design notes:
 - **Thresholds are part of the spec.** Unlike the protocol's
   proprietary internals, safety thresholds are deliberately public:
   clients are entitled to know exactly what behaviour gets flagged.
+- **Modes are evidence, not verdicts.** Running unsecured is a
+  licensed mode, never itself a violation: no rule flags a session
+  merely for being unsecured. S11–S13 flag *contradictions and
+  failures* — a session running unsecured when its key says it
+  should be secured, a mode that doesn't match its key, or a burst
+  of integrity failures in a secured session. Sessions from demo
+  operation (no licensing in play) are never flagged by S11: their
+  capability is honestly unknown.

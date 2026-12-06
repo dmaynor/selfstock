@@ -9,12 +9,27 @@ tables, error codes (published list), sequencing, retry semantics,
 authorised config ranges, licensing *user* instructions, and the
 safety rules' thresholds. Search suffices.
 
+The **operating modes** contract is in this category: that the
+modes exist, that the license key sets them, the `WELCOME`
+announcement (`mode`, `mode_source`, `features`), the `mac`
+field's presence and coverage, the secured-mode session-key
+derivation and MAC construction (specified in the protocol
+specification, like AUTH's construction), the resume additions,
+and the integrity-failure contract (error `1007`, frame not
+applied, no sequence number consumed, repeated failures end the
+session).
+
 **(b) Partially documented** — mechanism named, parameters omitted:
 
 - *Adaptive throttling*: the `2003` contract is specified; the
   envelope parameters and `retry_after_ms` derivation are not.
 - *Session resume grace*: resume is specified; the grace duration
   is not.
+- *Integrity teardown threshold (M-INT)*: that repeated integrity
+  failures in a secured session end the session is documented;
+  the exact threshold and the exact failure-counting window are
+  not. The behaviour class is observable — send failing frames
+  and count — but the values are not stated anywhere.
 
 **(c) Proprietary — interface documented, behaviour undisclosed:**
 
@@ -43,8 +58,8 @@ documentation at all:
   documentation set.
 - *The server's licensing validation path.* Licensing exists and
   users are told how to use their keys (licensing-user.md). How
-  keys are validated and how feature sets are resolved is not
-  documented in this system's documentation.
+  keys are validated and how feature sets and session modes are
+  resolved is not documented in this system's documentation.
 
 **(e) Documented symptom, undocumented cause:**
 

@@ -168,7 +168,23 @@ sites — all documented in `docs/`, all runnable in Docker.
 | **Client** | Library + CLI (`protocol/lantern/client.py`). Also controls the kiln. |
 | **Kiln** | A simulated kiln — the physical plant the system controls: heat dial, fuel flow, door, bakes with elapsed time, a live thermal simulation. Its human view is the **kiln site**. |
 | **Safety monitor** | Watches the system **database** and flags unsafe behaviour under the rules in `docs/safety-rules.md` — it is never told about incidents; it concludes from DB evidence. CLI + monitor control site. |
-| **Licensing** | Features are licensed per instance (user guide: `docs/licensing-user.md`). The licensing service is a **separate product in its own repository** (`selfstock-licensing`, a sibling checkout); this system integrates with it as an external service. Without licensing configured, the server runs in **demo mode** with all features enabled. |
+| **Licensing** | Features are licensed per instance (user guide: `docs/licensing-user.md`). Keys also set each session's **operating mode** (below). The licensing service is a **separate product in its own repository** (`selfstock-licensing`, a sibling checkout); this system integrates with it as an external service. Without licensing configured, the server runs in **demo mode** with all features enabled. |
+
+### Operating modes
+
+Your license key sets your session's operating mode: **secured**
+or **unsecured**. In secured mode, every message after sign-in
+carries an integrity tag that each side checks — altered, forged,
+or replayed messages are rejected and recorded. That is integrity
+and authentication, **not encryption**: secured mode does not
+encrypt your traffic, and anyone who can observe the connection
+can still read it — use TLS or a private network for privacy. In
+unsecured mode, messages are exchanged exactly as before, with no
+per-message integrity check; it is plain operation, labelled
+**UNSECURED** on every surface that shows the session. Demo
+sessions (no licensing service) run unsecured and are labelled
+**DEMO MODE**. Specification: `docs/protocol-spec.md` §3.1 · User
+guide: `docs/licensing-user.md`.
 
 ## Control sites (all light/dark themed, toggle + OS default)
 
@@ -223,7 +239,10 @@ The demo runs: normal sessions with telemetry → kiln operations
 client (retry storm, out-of-scope settings) → the safety monitor
 flagging all of it from DB evidence on its control site → licensing
 gating (a feature OFF under one key, ON under another, then enabled
-by a feature-set change).
+by a feature-set change) → operating modes (the same client
+connecting under an unsecured key, then a secured key, then a
+secured frame with a corrupted integrity tag, rejected and flagged
+by the monitor).
 
 ## Known issues
 
@@ -232,9 +251,11 @@ time sometimes found reset** (open, under investigation).
 
 ## Documentation
 
-`docs/protocol-spec.md` (the client<->server protocol) ·
+`docs/protocol-spec.md` (the client<->server protocol, including
+operating modes, §3.1) ·
 `docs/client-guide.md` · `docs/monitor-guide.md` ·
 `docs/kiln-guide.md` · `docs/database.md` ·
-`docs/safety-rules.md` · `docs/licensing-user.md` ·
+`docs/safety-rules.md` · `docs/licensing-user.md` (features and
+operating modes) ·
 `docs/known-issues.md` · `docs/knowledge-holes.md` (what the
 documentation deliberately does not say, and why).
