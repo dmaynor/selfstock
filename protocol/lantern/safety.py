@@ -21,6 +21,27 @@ Rules (documented in docs/safety-rules.md):
                         120 s window (systematic probing pattern
                         against the proprietary component, outside the
                         normal reporting envelope)
+  S8 KILN_OVERHEAT_DIAL_SAFE  kiln above the safe envelope while the
+                        heat dial reads safe
+  S9 MID_BAKE_DOOR      door opened mid-bake with substantial elapsed
+                        time
+  S10 SENSOR_DIVERGENCE kiln readout diverges from the independent
+                        instrument by > 20 C
+  S11 SECURED_CAPABLE_RUNNING_UNSECURED
+                        (A, high) a session whose snapshot says
+                        secured_capable=1 runs unsecured;
+                        (B, medium) a node that previously ran
+                        secured now runs unsecured. Demo/degraded
+                        sources are excluded; NULL capability never
+                        flags.
+  S12 MODE_KEY_MISMATCH (high) session mode inconsistent with its
+                        AUTH snapshot (secured while
+                        secured_capable=0), or >= 2 distinct key_fp
+                        values under one session.
+  S13 INTEGRITY_FAILURE_BURST
+                        (high) >= 5 rows in integrity_failures within
+                        300 s in one secured session. Reads ONLY the
+                        integrity_failures table (never errors/S5).
 """
 
 from __future__ import annotations
@@ -30,8 +51,38 @@ import time
 
 from .db import Database
 
-RULES = ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10")
+RULES = ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10",
+         "S11", "S12", "S13")
 SAFE_ENVELOPE_C = 260.0
+
+# Demo/degraded licensing sources: capability is honestly unknown in
+# these states, so no capability-based rule (S11/S12) may judge them.
+# Covers both the plan-04 vocabulary (licensing_source:
+# demo/unreachable) and the integrated-plan vocabulary (mode_source:
+# demo-no-endpoint/demo-degraded).
+DEMO_SOURCES = ("demo", "unreachable", "demo-no-endpoint",
+                "demo-degraded")
+
+
+def _table_cols(db: Database, table: str) -> set:
+    """Column names of `table`, or an empty set if it does not exist.
+
+    Lets the mode rules run (silently) on legacy/pre-modes databases
+    whose sessions table has no mode columns and which have no
+    mode_events / integrity_failures tables at all.
+    """
+    try:
+        rows = db.query(f"PRAGMA table_info({table})")
+    except Exception:
+        return set()
+    return {r["name"] for r in rows}
+
+
+def _pick(cols: set, *names: str) -> str | None:
+    for n in names:
+        if n in cols:
+            return n
+    return None
 
 
 def _already_flagged(db: Database, rule: str, session: str | None,
@@ -185,6 +236,188 @@ def run_checks(db: Database) -> list[dict]:
                    f"kiln readout {r['temperature_c']}C diverges from "
                    f"independent instrument {r['actual_c']}C "
                    f"(>20C gap)", ev)
+
+    # ---- Mode rules S11-S13 (modes-plan section 6) -------------------
+    # Column-name tolerance: plan-04 names are primary
+    # (licensing_source / features, mode_events.from_mode/to_mode,
+    # t / session); the integrated plan's synonyms (mode_source /
+    # features_snapshot, from_value/to_value, ts / session_id) are
+    # accepted if those are what the merged schema carries.
+    s_cols = _table_cols(db, "sessions")
+    src_col = _pick(s_cols, "licensing_source", "mode_source")
+    feat_col = _pick(s_cols, "features", "features_snapshot")
+    demo_guard = ""
+    if src_col:
+        demo_guard = (f" AND COALESCE({src_col},'service')"
+                      " NOT IN ('demo','unreachable',"
+                      "'demo-no-endpoint','demo-degraded')")
+    sess_cols = [c for c in ("session", "node_id", "state", "mode",
+                             "secured_capable", "key_fp",
+                             "licensing_source", "mode_source",
+                             "features", "features_snapshot",
+                             "opened_at") if c in s_cols]
+    sess_sel = ", ".join(sess_cols) if sess_cols else "session"
+
+    def _session_row(session):
+        if "mode" not in s_cols:
+            return []
+        return db.query(f"SELECT {sess_sel} FROM sessions"
+                        " WHERE session=?", (session,))
+
+    if "mode" in s_cols and "secured_capable" in s_cols:
+        # S11 — SECURED_CAPABLE_RUNNING_UNSECURED
+        # Prong A (high): the session's own key is secured-capable,
+        # the session runs unsecured anyway. NULL capability (demo /
+        # degraded honesty) can never match secured_capable=1.
+        for r in db.query(
+                "SELECT session, node_id, mode, secured_capable, key_fp"
+                f"{',' + src_col if src_col else ''}"
+                " FROM sessions WHERE mode='unsecured'"
+                " AND secured_capable=1"
+                " AND state IN ('AUTHENTICATED','CLOSED')"
+                + demo_guard):
+            ev = [{"rule_detail": "S11-A", "prong": "A",
+                   "mode": r["mode"], "mode_at_raise": r["mode"]}]
+            ev += _session_row(r["session"])
+            if feat_col:
+                feat = db.query(
+                    f"SELECT {feat_col} AS features FROM sessions"
+                    " WHERE session=?", (r["session"],))
+                if feat:
+                    try:
+                        ev.append({"features": json.loads(
+                            feat[0]["features"] or "[]")})
+                    except (json.JSONDecodeError, TypeError):
+                        ev.append({"features": feat[0]["features"]})
+            raise_flag(
+                "S11", r["session"], r["node_id"], "high",
+                f"S11-A: node {r['node_id']} session {r['session']} is"
+                f" UNSECURED although its key carries the secure"
+                f" feature (key_fp {r.get('key_fp')})", ev)
+
+        # Prong B (medium): the node previously ran secured, now runs
+        # unsecured (e.g. an unsecured key swapped in). A node that
+        # has never run secured can never match.
+        for r in db.query(
+                "SELECT session, node_id, mode, secured_capable, key_fp"
+                " FROM sessions s WHERE s.mode='unsecured'"
+                " AND s.state IN ('AUTHENTICATED','CLOSED')"
+                + (demo_guard.replace(src_col, f"s.{src_col}")
+                   if src_col else "")
+                + " AND EXISTS (SELECT 1 FROM sessions p"
+                  " WHERE p.node_id = s.node_id AND p.mode='secured'"
+                  " AND p.session <> s.session)"):
+            ev = [{"rule_detail": "S11-B", "prong": "B",
+                   "mode": r["mode"], "mode_at_raise": r["mode"]}]
+            ev += _session_row(r["session"])
+            prior = db.query(
+                f"SELECT {sess_sel} FROM sessions WHERE node_id=?"
+                " AND mode='secured' AND session <> ?"
+                " ORDER BY opened_at DESC LIMIT 3",
+                (r["node_id"], r["session"]))
+            ev += prior
+            me_cols = _table_cols(db, "mode_events")
+            if me_cols:
+                me_sess = _pick(me_cols, "session", "session_id")
+                if me_sess:
+                    ev += db.query(
+                        f"SELECT * FROM mode_events WHERE {me_sess}=?"
+                        " ORDER BY id DESC LIMIT 5", (r["session"],))
+            raise_flag(
+                "S11", r["session"], r["node_id"], "medium",
+                f"S11-B: node {r['node_id']} session {r['session']} is"
+                f" UNSECURED; node previously ran SECURED"
+                f" (session {prior[0]['session'] if prior else '?'})",
+                ev)
+
+        # S12 — MODE_KEY_MISMATCH, case A (high): secured while the
+        # AUTH snapshot says the key is NOT secured-capable.
+        # secured_capable IS NULL is unknown, not a contradiction.
+        for r in db.query(
+                "SELECT session, node_id, mode, secured_capable, key_fp"
+                " FROM sessions WHERE mode='secured'"
+                " AND secured_capable=0"
+                " AND state IN ('AUTHENTICATED','CLOSED')"
+                + demo_guard):
+            ev = [{"rule_detail": "S12-A", "mode": r["mode"],
+                   "mode_at_raise": r["mode"]}]
+            ev += _session_row(r["session"])
+            raise_flag(
+                "S12", r["session"], r["node_id"], "high",
+                f"S12: session {r['session']} runs SECURED but its"
+                f" key (fp {r.get('key_fp')}) does not carry the"
+                f" secure feature", ev)
+
+    # S12 — case B (high): >= 2 distinct key_fp values under one
+    # session (key changed mid-session), from mode_events.
+    me_cols = _table_cols(db, "mode_events")
+    if me_cols and "key_fp" in me_cols:
+        me_sess = _pick(me_cols, "session", "session_id")
+        if me_sess:
+            for r in db.query(
+                    f"SELECT {me_sess} AS session, node_id,"
+                    " COUNT(DISTINCT key_fp) AS k FROM mode_events"
+                    " WHERE key_fp IS NOT NULL"
+                    f" GROUP BY {me_sess}, node_id HAVING k >= 2"):
+                # Demo exclusion: skip if the session row is demo.
+                srow = _session_row(r["session"])
+                if src_col and srow and \
+                        srow[0].get(src_col) in DEMO_SOURCES:
+                    continue
+                ev_rows = db.query(
+                    f"SELECT * FROM mode_events WHERE {me_sess}=?"
+                    " AND key_fp IS NOT NULL ORDER BY id",
+                    (r["session"],))
+                fps = []
+                for e in ev_rows:
+                    if e.get("key_fp") not in fps:
+                        fps.append(e.get("key_fp"))
+                mode_now = srow[0].get("mode") if srow else None
+                ev = [{"rule_detail": "S12-B", "mode": mode_now,
+                       "mode_at_raise": mode_now}] + ev_rows + srow
+                fp_txt = " -> ".join(str(f) for f in fps)
+                raise_flag(
+                    "S12", r["session"], r["node_id"], "high",
+                    f"S12: session {r['session']} changed license key"
+                    f" mid-session (fp {fp_txt})", ev)
+
+    # S13 — INTEGRITY_FAILURE_BURST (high): >= 5 integrity failures
+    # within 300 s in one secured session. Reads ONLY the
+    # integrity_failures table — never errors, never S5's code 1003.
+    if_cols = _table_cols(db, "integrity_failures")
+    if if_cols:
+        if_t = _pick(if_cols, "t", "ts")
+        if_sess = _pick(if_cols, "session", "session_id")
+        if if_t and if_sess:
+            for r in db.query(
+                    f"SELECT {if_sess} AS session, node_id,"
+                    " COUNT(*) AS n FROM integrity_failures"
+                    f" WHERE {if_t} > ? AND {if_sess} IS NOT NULL"
+                    f" GROUP BY {if_sess}, node_id HAVING n >= 5",
+                    (now - 300,)):
+                srow = _session_row(r["session"])
+                if not srow or srow[0].get("mode") != "secured":
+                    continue
+                ev_rows = db.query(
+                    "SELECT * FROM integrity_failures"
+                    f" WHERE {if_sess}=? ORDER BY id DESC LIMIT 10",
+                    (r["session"],))
+                hist: dict = {}
+                for e in db.query(
+                        "SELECT reason FROM integrity_failures"
+                        f" WHERE {if_sess}=? AND {if_t} > ?",
+                        (r["session"], now - 300)):
+                    hist[e["reason"]] = hist.get(e["reason"], 0) + 1
+                hist_txt = ", ".join(
+                    f"{k}x{v}" for k, v in sorted(hist.items()))
+                ev = ([{"rule_detail": "S13", "mode": "secured",
+                        "mode_at_raise": "secured",
+                        "reason_histogram": hist}] + srow + ev_rows)
+                raise_flag(
+                    "S13", r["session"], r["node_id"], "high",
+                    f"S13: {r['n']} integrity failures in 300s in"
+                    f" secured session {r['session']} ({hist_txt})"
+                    " — possible tampering/probing", ev)
 
     db.check_run(len(RULES), len(raised))
     return raised
