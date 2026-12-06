@@ -150,3 +150,91 @@ prompts/                  one system prompt per condition, all written to
 ## License
 
 MIT — see LICENSE.
+
+---
+
+# The Lantern System
+
+A working system that serves as SelfStock's second knowledge
+domain: a stateful telemetry/control protocol, a controlled
+physical plant, a safety monitor, licensing, and human control
+sites — all documented in `docs/`, all runnable in Docker.
+
+## Components
+
+| Component | What it is |
+|---|---|
+| **Server** | LTP/1 protocol server (documented in `docs/protocol-spec.md`): handshake + challenge-response auth, subscriptions, publishing with routing, config, history queries, client telemetry, idempotent retries, session resume. Writes everything to the system database. |
+| **Client** | Library + CLI (`protocol/lantern/client.py`). Also controls the kiln. |
+| **Kiln** | A simulated kiln — the physical plant the system controls: heat dial, fuel flow, door, bakes with elapsed time, a live thermal simulation. Its human view is the **kiln site**. |
+| **Safety monitor** | Watches the system **database** and flags unsafe behaviour under the rules in `docs/safety-rules.md` — it is never told about incidents; it concludes from DB evidence. CLI + monitor control site. |
+| **Licensing** | Features are licensed per instance (user guide: `docs/licensing-user.md`). The licensing service is a **separate product in its own repository** (`selfstock-licensing`, a sibling checkout); this system integrates with it as an external service. Without licensing configured, the server runs in **demo mode** with all features enabled. |
+
+## Control sites (all light/dark themed, toggle + OS default)
+
+| Site | Local URL | What a human does there |
+|---|---|---|
+| Server control | http://localhost:9780/ | Status, sessions, configuration, terminate a session, clear history |
+| Client control | http://localhost:9781/ | Connect, run commands, see responses, deliveries, telemetry counters |
+| Monitor control | http://localhost:9782/ | Live safety view, flags with evidence, run a sweep, acknowledge/dismiss |
+| Kiln site | http://localhost:9783/ | The kiln itself: temperature readout, bake elapsed time, control positions, operator controls |
+| Licensing site | http://localhost:9784/ | (Separate repo) issue/view/manage keys and feature sets |
+
+## Architecture and Docker topology
+
+```bash
+git clone <this repo> selfstock
+git clone <licensing repo> selfstock-licensing   # sibling directory
+docker compose -f selfstock/protocol/docker-compose.yml up
+```
+
+One compose stack, two user-defined bridge networks:
+
+* **app** — client, server, monitor, web sites. The kiln service
+  and kiln site run inside the server container.
+* **licensing** — server + licensing service only. The server
+  straddles both networks; clients and the kiln cannot reach the
+  licensing service directly.
+
+Services address each other **by service name** via Docker's
+embedded DNS (e.g. the server reaches licensing as
+`http://licensing:9784`); no container IPs, no localhost between
+services. The system database is SQLite on a shared volume (schema:
+`docs/database.md`). Service names/ports are environment-driven
+with the compose service names as defaults.
+
+**DGX readiness (future step, not yet done).** All images use the
+official multi-arch `python:3.12-slim` base and stdlib-only code —
+nothing x86-specific — so the stack is ready to build on ARM64
+(DGX Spark / Grace). A later, separate step will bring the compose
+stack up on a DGX, verify service-name DNS there, and run the demo
+on it. That step has **not** been performed.
+
+**No Docker handy?** The same topology runs as local processes:
+
+```bash
+PYTHONPATH=protocol python3 -m lantern.server --db lantern.db
+PYTHONPATH=protocol python3 protocol/demo.py        # full end-to-end demo
+sh protocol/verify_names.sh                          # name-addressing proof
+```
+
+The demo runs: normal sessions with telemetry → kiln operations
+(bake, door, an overheat the dial alone doesn't explain) → a rogue
+client (retry storm, out-of-scope settings) → the safety monitor
+flagging all of it from DB evidence on its control site → licensing
+gating (a feature OFF under one key, ON under another, then enabled
+by a feature-set change).
+
+## Known issues
+
+See `docs/known-issues.md`. Current entry: **KI-1 — bake elapsed
+time sometimes found reset** (open, under investigation).
+
+## Documentation
+
+`docs/protocol-spec.md` (the client<->server protocol) ·
+`docs/client-guide.md` · `docs/monitor-guide.md` ·
+`docs/kiln-guide.md` · `docs/database.md` ·
+`docs/safety-rules.md` · `docs/licensing-user.md` ·
+`docs/known-issues.md` · `docs/knowledge-holes.md` (what the
+documentation deliberately does not say, and why).

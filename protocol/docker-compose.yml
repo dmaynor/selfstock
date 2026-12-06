@@ -1,0 +1,112 @@
+# Lantern — whole-system topology.
+#
+# Two repositories side by side:
+#   selfstock/            (this repo: harness + protocol + docs)
+#   selfstock-licensing/  (the licensing service, its own repo)
+# Compose builds the licensing image from the sibling checkout
+# (../.. relative to this file). Alternatively build/push that image
+# once and replace its `build:` block with `image:`.
+#
+# Networks (segmented on purpose):
+#   app        — client, server, monitor, web UIs. The kiln service
+#                and kiln site run inside the server container.
+#   licensing  — server + licensing service ONLY. Clients and the
+#                kiln cannot reach the licensing service directly;
+#                the server straddles both networks.
+# All inter-service addressing is by service NAME (Docker's embedded
+# DNS on user-defined bridge networks). No container IPs, no
+# localhost between services. The shared SQLite system database is a
+# file on the `data` volume (mounted by the server and the monitor
+# services), not a separate container.
+#
+#   docker compose -f protocol/docker-compose.yml up
+#   docker compose -f protocol/docker-compose.yml run --rm client
+#
+# Sites: server :9780, client :9781, monitor :9782, kiln :9783,
+# licensing :9784 (host-published for human operators).
+
+x-env: &lantern-env
+  LANTERN_SECRET: lantern-dev-secret
+  LANTERN_DB: /data/lantern.db
+
+services:
+  licensing:
+    build:
+      context: ../../selfstock-licensing
+      dockerfile: Dockerfile
+    networks: [licensing]
+    ports: ["9784:9784"]
+    volumes: ["licdata:/data"]
+
+  server:
+    build:
+      context: ..
+      dockerfile: protocol/Dockerfile
+    environment:
+      <<: *lantern-env
+      LANTERN_HOST: 0.0.0.0
+      LANTERN_LICENSING_URL: http://licensing:9784
+    depends_on: [licensing]
+    networks: [app, licensing]
+    volumes: ["data:/data"]
+    ports: ["9773:9773", "9774:9774", "9775:9775",
+            "9780:9780", "9783:9783"]
+
+  monitor:
+    build:
+      context: ..
+      dockerfile: protocol/Dockerfile
+    depends_on: [server]
+    environment:
+      LANTERN_HOST: server
+    networks: [app]
+    command: ["python3", "-m", "lantern.monitor", "watch",
+              "--interval", "2"]
+
+  webmonitor:
+    build:
+      context: ..
+      dockerfile: protocol/Dockerfile
+    depends_on: [server]
+    environment:
+      <<: *lantern-env
+      LANTERN_HOST: server
+    networks: [app]
+    volumes: ["data:/data"]
+    ports: ["9782:9782"]
+    command: ["python3", "-m", "lantern.webmonitor"]
+
+  webclient:
+    build:
+      context: ..
+      dockerfile: protocol/Dockerfile
+    depends_on: [server]
+    environment:
+      LANTERN_HOST: server
+      LANTERN_SECRET: lantern-dev-secret
+    networks: [app]
+    ports: ["9781:9781"]
+    command: ["python3", "-m", "lantern.webclient"]
+
+  client:
+    build:
+      context: ..
+      dockerfile: protocol/Dockerfile
+    depends_on: [server]
+    profiles: ["demo"]
+    environment:
+      LANTERN_HOST: server
+      LANTERN_SECRET: lantern-dev-secret
+    networks: [app]
+    command: ["python3", "-m", "lantern.client", "session",
+              "--node", "pump-7"]
+
+networks:
+  app:
+    driver: bridge
+  licensing:
+    driver: bridge
+
+volumes:
+  data:
+  licdata:

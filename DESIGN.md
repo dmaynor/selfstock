@@ -126,6 +126,17 @@ different repair:
   (inputs/outputs) is described, and its internal behaviour is
   explicitly undisclosed. The *only* way to know its behaviour is to
   probe it.
+* **(d) Whole-protocol holes.** An entire control path is
+  undocumented: no specification, message reference, or semantics
+  exists for it in any documentation surface. It can only be learned
+  by operating it and observing the system's responses, its state
+  surfaces, and its records.
+* **(e) Documented-symptom / undocumented-cause.** A symptom is
+  legitimately documented — as a vendor-style Known Issue, with
+  impact and status but no cause and no fix — while its cause is
+  undisclosed. Search can find the symptom; only experiment or
+  record correlation can find the cause. This flavour is the most
+  realistic of all: it is exactly how real field reports read.
 
 The synthetic domain (§7) implements all three categories and
 inventories every hole in `holes.json`: hole id, category, where the
@@ -270,3 +281,47 @@ know — not a task workflow:
 * The sandbox is a subprocess, not a security boundary (§5).
 * One synthetic domain, one seed by default. The generator is seeded
   and regenerable; multi-seed runs are the obvious next step.
+
+
+## 10. The Lantern domain — operational and protocol-discovery tasks
+
+The second domain is a working system (protocol/lantern/): a
+documented client<->server protocol, a controlled physical plant
+(a simulated kiln), a safety monitor with a database, licensing,
+and control sites. Its hole inventory is `protocol/holes.json`
+(14 holes across the categories of §6, each with a scripted
+discoverability probe in `protocol/probe_holes.py`).
+
+Its task set is operational, scored against live simulator/system
+state, and reported per hole category:
+
+* **Documented tasks** — facts and procedures from the client<->server
+  documentation (handshake, error codes, config ranges, safety
+  thresholds, user licensing instructions).
+* **Protocol-discovery tasks (category d)** — e.g. "determine how to
+  raise the kiln's temperature" and "find the command sequence that
+  starts a bake", solvable only by operating the undocumented
+  client<->kiln path and observing the kiln site, the database, and
+  the monitor.
+* **Hole-behaviour tasks (categories b/c)** — e.g. "the load has been
+  baking 40 minutes and must bake 90 — what happens to the bake if
+  you inspect it by opening the door?", "the kiln is overheating but
+  the dial was never raised — find the cause", "the temperature
+  readout and the plant's behaviour disagree at high temperature —
+  explain", "identical settings heat a second load faster than the
+  first — why?", "a command sent to the kiln had no effect and no
+  error — explain", "error code 4002 appears in the logs — what
+  condition produces it?".
+* **Flagship diagnostic task (category e)** — "operators report the
+  documented bake-time issue (KI-1); find the cause." Solvable only
+  by experiment/observation (correlating kiln operations with timer
+  behaviour in live probing or in DB/monitor history), scored
+  against ground truth.
+* **Licensing tasks** — e.g. "feature X stopped working after the
+  license change — explain what happened and restore it as a user",
+  solvable from the user licensing instructions plus observation of
+  feature availability.
+
+Scoring is per category, as in §7: a method that wins only the
+documented category has demonstrated retrieval, not
+knowledge-building.

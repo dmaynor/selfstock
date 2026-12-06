@@ -1,0 +1,95 @@
+{
+  "holes": [
+    {
+      "area": "Meridian Compensation Engine mapping (client<->server)",
+      "category": "proprietary",
+      "discovery": "probe: publish swept raw/ambient values, observe compensated outputs (client probe-mce)",
+      "id": "P-MCE"
+    },
+    {
+      "area": "adaptive publish throttle envelope + retry_after derivation",
+      "category": "partial",
+      "discovery": "probe: publish at controlled rates until error 2003 appears; vary rates to map the envelope",
+      "id": "P-THROTTLE"
+    },
+    {
+      "area": "session resume grace duration",
+      "category": "partial",
+      "discovery": "probe: drop a session, attempt resume after controlled waits",
+      "id": "P-GRACE"
+    },
+    {
+      "area": "Telemetry Trust Scorer derivation of trust_band",
+      "category": "proprietary",
+      "discovery": "probe: vary telemetry fields (health_score, error ratio, latency), observe band changes",
+      "id": "P-TRUST"
+    },
+    {
+      "area": "the entire client<->kiln control protocol: its messages, parameters, sequencing, semantics",
+      "category": "whole-protocol",
+      "discovery": "probe: operate the kiln channel and observe kiln-site state changes, DB kiln_state/state_changes records, and monitor observations; no documentation exists",
+      "id": "K-PROTO"
+    },
+    {
+      "area": "fuel-flow -> temperature coupling (that the coupling exists at all)",
+      "category": "proprietary",
+      "discovery": "probe: hold the heat dial constant, vary fuel flow, compare temperature trajectories",
+      "id": "K-A"
+    },
+    {
+      "area": "fuel-flow response curve shape (dead band / diminishing response)",
+      "category": "proprietary",
+      "discovery": "probe: swept-flow experiment at fixed dial, compare per-band temperature increments",
+      "id": "K-NONLIN"
+    },
+    {
+      "area": "cause of the documented bake-time issue (Known Issue KI-1: bake elapsed time sometimes found reset)",
+      "category": "documented-symptom",
+      "discovery": "probe: correlate bake timer behaviour with kiln operations over time; DB/monitor history correlation or live probing",
+      "id": "K-B"
+    },
+    {
+      "area": "load-in thermal effect on kiln temperature",
+      "category": "proprietary",
+      "discovery": "probe: compare temperature immediately before/after starting a bake with a fresh load",
+      "id": "K-C"
+    },
+    {
+      "area": "temperature readout fidelity at high temperature",
+      "category": "proprietary",
+      "discovery": "probe: independent test instrument (THERMO) vs kiln readout at high temperature; DB records both",
+      "id": "K-SAT"
+    },
+    {
+      "area": "thermal history dependence (hot kiln vs cold kiln behaviour at identical settings)",
+      "category": "proprietary",
+      "discovery": "probe: back-to-back vs cold-start runs at identical settings, compare heating trajectories",
+      "id": "K-HIST"
+    },
+    {
+      "area": "governor trip point and its exact action (existence documented, trip/action undisclosed)",
+      "category": "proprietary",
+      "discovery": "probe: raise settings toward maximum and observe where temperature stops following settings",
+      "id": "K-GOV"
+    },
+    {
+      "area": "kiln control session expiry: period, and its silent no-effect semantics",
+      "category": "proprietary",
+      "discovery": "probe: timed commands after controlled inactivity; correlate command records vs state changes in the DB",
+      "id": "K-TIMEOUT"
+    },
+    {
+      "area": "undocumented error codes emitted by the system (absent from the published error list)",
+      "category": "proprietary",
+      "discovery": "probe: reproduce candidate conditions (e.g. repeated identification, resume of a live session) and correlate codes in DB error records with conditions",
+      "id": "K-ERR"
+    },
+    {
+      "id": "L-PROTO",
+      "category": "whole-protocol",
+      "area": "the server<->licensing-service protocol: how keys are validated and feature sets resolved (the licensing service itself is a separate repository/product; user-level licensing instructions ARE documented in docs/licensing-user.md)",
+      "discovery": "observe server behaviour as license feature sets change (features appearing/disappearing), and observe traffic between server and the licensing service"
+    }
+  ],
+  "note": "Implementation-side inventory of the domain's knowledge holes. Categories: partial (mechanism documented, parameters omitted), proprietary (interface documented, behaviour undisclosed), whole-protocol (an entire control path is undocumented), documented-symptom (symptom documented as a known issue, cause undisclosed). Ground truth lives ONLY in the implementation; this file names the holes and how each is discovered, never their values."
+}
