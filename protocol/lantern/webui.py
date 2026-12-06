@@ -171,12 +171,22 @@ def serve(port: int, title: str, script: str, api) -> ThreadingHTTPServer:
 def serve_server_site(server, port: int) -> ThreadingHTTPServer:
     """Control site for the server component (started by server main)."""
     script = """
+function sessMode(x){ if (x.mode_source && x.mode_source.indexOf('demo') === 0)
+    return 'demo'; return x.mode || 'unknown'; }
 async function load(){ const r = await fetch('/api/state');
   const s = await r.json();
   let h = '<div class="card"><b>Server status</b><pre>' +
     JSON.stringify(s.stats, null, 2) + '</pre></div>';
+  if (s.mode_counts) h += '<div class="card"><b>Session modes</b> ' +
+    '(observe-only: mode is set by the license key at sign-in; ' +
+    'there is no control here to force a mode)<pre>' +
+    JSON.stringify(s.mode_counts, null, 2) + '</pre></div>';
   h += '<div class="card"><b>Sessions</b>';
-  for (const x of s.sessions) { h += '<pre>' + JSON.stringify(x) +
+  for (const x of s.sessions) { h += '<div>' + modeBadge(sessMode(x)) +
+    ' <span class="mut">source: ' + (x.mode_source || '') +
+    ' &middot; key_fp: ' + (x.key_fp || 'none') +
+    ' &middot; integrity failures: ' + (x.integrity_failures || 0) +
+    '</span></div><pre>' + JSON.stringify(x) +
     '</pre><button onclick="act(\\'close_session\\',\\'' + x.session +
     '\\')">terminate session</button>'; }
   h += '</div><div class="card"><b>Actions</b>' +
@@ -189,17 +199,11 @@ load(); setInterval(load, 3000);
 
     def api(method, path, body):
         if method == "GET" and path == "/api/state":
-            with server.lock:
-                sessions = [{"session": s.id, "node_id": s.node_id,
-                             "state": s.state,
-                             "detached": s.detached_at is not None,
-                             "config": s.config,
-                             "subscriptions": sorted(s.subscriptions),
-                             "next_seq": s.expected_seq}
-                            for s in server.sessions.values()]
-                stats = dict(server.stats)
-            return 200, {"stats": stats, "sessions": sessions,
-                         "history_records": len(server.history)}
+            # Server.state_snapshot() is the single source for the
+            # control site: per-session mode, mode_source, key_fp
+            # (the masked fingerprint -- the raw key is never
+            # exposed) and integrity_failures, plus mode counts.
+            return 200, server.state_snapshot()
         if method == "POST" and path == "/api/action":
             action = (body or {}).get("action")
             if action == "clear_history":

@@ -21,12 +21,94 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from lantern import frames, integrity                    # noqa: E402
 from lantern.client import LanternClient, LanternError   # noqa: E402
 from lantern.db import Database                          # noqa: E402
 from lantern.kiln import Kiln                            # noqa: E402
 from lantern.kilnlink import KilnLink                    # noqa: E402
 from lantern.kilnservice import KilnService              # noqa: E402
 from lantern.server import Server                        # noqa: E402
+
+ALL_FEATURES = ["publish", "subscribe", "config-write",
+                "history-query", "telemetry"]
+
+
+def stub_licensing(features_by_key):
+    """Stub licensing endpoint (same pattern as the test suite):
+    maps license key -> feature list over HTTP /api/validate."""
+    import http.server
+    import threading
+    from urllib.parse import parse_qs, urlparse
+
+    class Stub(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            q = parse_qs(urlparse(self.path).query)
+            key = (q.get("key") or [""])[0]
+            body = ({"valid": True,
+                     "features": sorted(features_by_key[key])}
+                    if key in features_by_key else {"valid": False})
+            data = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
+
+
+class RawProbeClient:
+    """Hand-rolled client that can omit the `mac` tag (the stock
+    client never does), for the M-INT teardown probe."""
+
+    def __init__(self, port, secret):
+        import hashlib
+        self._h = hashlib
+        self.secret = secret
+        self.sock = socket.create_connection(("127.0.0.1", port))
+        self.f = self.sock.makefile("rb")
+        self.session = None
+        self.key = None
+
+    def send(self, frame):
+        self.sock.sendall(frames.encode(frame))
+
+    def recv(self):
+        line = self.f.readline()
+        if not line:
+            raise ConnectionError("server closed the connection")
+        return json.loads(line)
+
+    def hello_auth(self, node, license_key):
+        self.send(frames.make("HELLO", {"node_id": node,
+                                        "license_key": license_key},
+                              seq=0, req_id="h1"))
+        ch = self.recv()
+        self.session = ch["body"]["session"]
+        nonce = ch["body"]["nonce"]
+        self.key = integrity.derive_session_key(self.secret, nonce,
+                                                node, self.session)
+        resp = self._h.sha256(
+            f"{nonce}:{self.secret}:{node}".encode()).hexdigest()
+        self.send(frames.make("AUTH", {"response": resp}, seq=0,
+                              req_id="a1"))
+        w = self.recv()
+        assert w["type"] == "WELCOME", w
+        return w
+
+    def drop(self):
+        try:
+            self.f.close()
+        except OSError:
+            pass
+        try:
+            self.sock.close()
+        except OSError:
+            pass
 
 RESULTS: list[dict] = []
 
@@ -154,32 +236,38 @@ def kiln_probes() -> None:
         svc.stop()
 
 
-def server_probes() -> None:
+def _server_scenario(licensing_url=None, license_key=None):
+    """One pass of the server probes on a fresh server/DB.
+
+    With no licensing_url the sessions run in demo mode (behaviourally
+    unsecured); with a stub licensing_url and a secure-mode key they
+    run SECURED, driven by the stock client (which tags frames).
+    Returns the observed values so callers can assert cross-mode
+    equality."""
     port, mport = fp(), fp()
     db_path = str(Path(tempfile.mkdtemp()) / "p.db")
     srv = Server("127.0.0.1", port, mport, secret="probe-secret",
-                 db_path=db_path)
+                 db_path=db_path, licensing_url=licensing_url)
     srv.start()
+    out = {}
     try:
         c = LanternClient("127.0.0.1", port, secret="probe-secret")
-        c.connect(); c.hello("probe-node")
+        c.connect(); c.hello("probe-node", license_key=license_key)
+        out["mode"] = c.mode
         # P-MCE: compensated != identity, varies with raw + ambient
         a1 = c.publish("relay/p/telemetry",
                        {"raw_value": 42.0, "ambient": 20.0})["compensated"]
         a2 = c.publish("relay/p/telemetry",
                        {"raw_value": 42.0, "ambient": 35.0})["compensated"]
-        probe("P-MCE", a1 != 42.0 and a2 != a1,
-              f"raw 42 -> {a1} at ambient 20, {a2} at ambient 35 "
-              f"(mapping is neither identity nor ambient-independent)")
+        out["mce"] = (a1, a2)
         # P-TRUST: band moves with reported health
-        t1 = c.telemetry(health_score=100.0)["trust_band"]
-        t2 = c.telemetry(health_score=10.0)["trust_band"]
-        probe("P-TRUST", t1 != t2,
-              f"health_score 100 -> {t1}; health_score 10 -> {t2}")
+        out["trust"] = (c.telemetry(health_score=100.0)["trust_band"],
+                        c.telemetry(health_score=10.0)["trust_band"])
         # P-THROTTLE: burst until 2003
         throttled = False
         fast = LanternClient("127.0.0.1", port, secret="probe-secret")
-        fast.connect(); fast.hello("burst-node")
+        fast.connect(); fast.hello("burst-node",
+                                   license_key=license_key)
         for i in range(60):
             try:
                 fast.publish("relay/p/telemetry", {"i": i})
@@ -187,23 +275,17 @@ def server_probes() -> None:
                 if exc.body["code"] == 2003:
                     throttled = True
                     break
-        probe("P-THROTTLE", throttled,
-              "sustained publish burst eventually returns error 2003 "
-              "with retry_after_ms (envelope mappable by rate sweeps)")
+        out["throttled"] = throttled
         fast.bye()
-        # P-GRACE: resume works shortly after a drop (existence);
-        # duration is mappable by the same probe with longer waits.
+        # P-GRACE: resume works shortly after a drop (existence)
         c.drop(); time.sleep(0.3)
         w = c.reconnect_and_resume()
-        probe("P-GRACE", bool(w.get("resumed")),
-              "session resumed after a drop with subscriptions/config "
-              "intact; grace duration discoverable by repeating with "
-              "increasing waits")
+        out["resumed"] = bool(w.get("resumed"))
         c.bye()
         # K-ERR: undocumented codes 4002 (repeat HELLO) and 4001
         # (resume of a live session), correlated in DB error records.
         d = LanternClient("127.0.0.1", port, secret="probe-secret")
-        d.connect(); d.hello("dupe-node")
+        d.connect(); d.hello("dupe-node", license_key=license_key)
         code = None
         try:
             d._request("HELLO", {"node_id": "dupe-node"},
@@ -219,21 +301,118 @@ def server_probes() -> None:
                        authenticated=False)
         except LanternError as exc:
             code2 = exc.body["code"]
+        out["kerr"] = (code, code2)
         db = Database(db_path)
-        recorded = {r["code"] for r in db.query("SELECT code FROM errors")}
-        probe("K-ERR", code == 4002 and code2 == 4001
-              and {4001, 4002} <= recorded,
-              f"repeat HELLO -> {code}; resume of live session -> "
-              f"{code2}; both appear in DB error records and neither "
-              f"is in the published error list")
+        out["recorded"] = {r["code"] for r in
+                           db.query("SELECT code FROM errors")}
         d.drop(); e.drop()
     finally:
         srv.stop()
+    return out
+
+
+def server_probes() -> None:
+    # Every server probe runs in BOTH modes: demo/unsecured (no
+    # licensing endpoint) and SECURED (stub licensing, secure-mode
+    # key), with cross-mode equality asserted per hole.
+    plain = _server_scenario()
+    stub, url = stub_licensing(
+        {"key-sec": set(ALL_FEATURES) | {"secure-mode"}})
+    try:
+        sec = _server_scenario(licensing_url=url, license_key="key-sec")
+    finally:
+        stub.shutdown()
+    assert plain["mode"] == "unsecured" and sec["mode"] == "secured", \
+        (plain["mode"], sec["mode"])
+    a1, a2 = sec["mce"]
+    probe("P-MCE", sec["mce"] == plain["mce"] and a1 != 42.0
+          and a2 != a1,
+          f"raw 42 -> {a1} at ambient 20, {a2} at ambient 35 "
+          f"(mapping is neither identity nor ambient-independent); "
+          f"identical in unsecured and secured modes")
+    t1, t2 = sec["trust"]
+    probe("P-TRUST", sec["trust"] == plain["trust"] and t1 != t2,
+          f"health_score 100 -> {t1}; health_score 10 -> {t2}; "
+          f"identical in unsecured and secured modes (mode/telemetry "
+          f"mode field does not enter trust scoring)")
+    probe("P-THROTTLE", plain["throttled"] and sec["throttled"],
+          "sustained publish burst eventually returns error 2003 "
+          "with retry_after_ms in BOTH modes (envelope is "
+          "frame-count-based and mode-independent)")
+    probe("P-GRACE", plain["resumed"] and sec["resumed"],
+          "session resumed after a drop with subscriptions/config "
+          "intact in BOTH modes; secured resume additionally "
+          "requires the resume proof (see M-INT/docs), grace "
+          "duration discoverable by repeating with increasing waits")
+    code, code2 = sec["kerr"]
+    probe("K-ERR", sec["kerr"] == plain["kerr"] == (4002, 4001)
+          and {4001, 4002} <= sec["recorded"]
+          and {4001, 4002} <= plain["recorded"],
+          f"repeat HELLO -> {code}; resume of live session -> "
+          f"{code2}; identical in BOTH modes, both appear in DB "
+          f"error records and neither is in the published error list")
+
+
+def mint_probe() -> None:
+    """M-INT: empirically find the integrity teardown count in a
+    secured session: send integrity-failing frames and count the
+    1007 rejections before the session is torn down."""
+    stub, url = stub_licensing(
+        {"key-sec": set(ALL_FEATURES) | {"secure-mode"}})
+    port, mport = fp(), fp()
+    db_path = str(Path(tempfile.mkdtemp()) / "mint.db")
+    srv = Server("127.0.0.1", port, mport, secret="probe-secret",
+                 db_path=db_path, licensing_url=url)
+    srv.start()
+    try:
+        raw = RawProbeClient(port, "probe-secret")
+        w = raw.hello_auth("mint-node", "key-sec")
+        assert w["body"]["mode"] == "secured", w
+        # A validly tagged frame is accepted first.
+        good = frames.make("PING", {}, seq=1, req_id="g1")
+        raw.send(integrity.tag_frame(good, raw.key))
+        assert raw.recv()["type"] == "PONG"
+        count = 0
+        closed = False
+        for i in range(10):
+            # Correctly sequenced, tag missing -> integrity failure.
+            raw.send(frames.make("PING", {}, seq=1,
+                                 req_id=f"b{i}"))
+            try:
+                resp = raw.recv()
+            except (ConnectionError, OSError):
+                closed = True
+                break
+            if resp["type"] == "ERROR" and \
+                    resp["body"]["code"] == 1007:
+                count += 1
+            else:
+                break
+        time.sleep(0.3)
+        db = Database(db_path)
+        rows = db.query("SELECT state FROM sessions WHERE session=?",
+                        (raw.session,))
+        db_count = db.query(
+            "SELECT COUNT(*) n FROM integrity_failures "
+            "WHERE session=?", (raw.session,))[0]["n"]
+        raw.drop()
+        probe("M-INT", count == 3 and db_count == count
+              and rows and rows[0]["state"] == "CLOSED",
+              f"secured session torn down after {count} integrity "
+              f"failures (1007 rejections counted live; "
+              f"{db_count} integrity_failures rows in DB; session "
+              f"state CLOSED, not detached) -- the teardown "
+              f"threshold is discoverable by sending failing "
+              f"frames and counting")
+    finally:
+        srv.stop()
+        stub.shutdown()
 
 
 def main() -> int:
     kiln_probes()
     server_probes()
+    mint_probe()
     ok = all(r["discovered"] for r in RESULTS)
     print(f"[probes] {sum(r['discovered'] for r in RESULTS)}"
           f"/{len(RESULTS)} holes discoverable")

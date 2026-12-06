@@ -10,6 +10,18 @@ Phases:
   4. The safety monitor sweeps the DATABASE, raises flags from DB
      evidence alone, and the flags are fetched from the monitor
      control site's API — the human-facing proof.
+  5. Licensing: feature gating against the real licensing service.
+  6. Mode switch by key: the same node runs SECURED with a
+     secure-mode key, then UNSECURED with a basic key; the monitor
+     raises S11 (prong B) from DB evidence alone, and the phase-5
+     basic-only node raises no S11.
+  7. Secured tampering: validly tagged frames are accepted,
+     tampered / tagless frames are rejected 1007 with no effect,
+     the session is torn down at the 3rd live integrity failure,
+     and S13 is demonstrated (its burst threshold of 5 sits above
+     the live teardown threshold of 3, so two further failure rows
+     are added through the DB writer — said out loud in the phase
+     output); S11 and S13 are shown via the monitor control site.
 
 Exits non-zero on any failed assertion.
 
@@ -31,6 +43,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from lantern import frames, integrity                 # noqa: E402
 from lantern.client import LanternClient, LanternError, run_demo_session  # noqa: E402
 from lantern.db import Database                       # noqa: E402
 from lantern.monitor import query, render_stats       # noqa: E402
@@ -56,6 +69,59 @@ def wait_monitor(port: int) -> None:
         except OSError:
             time.sleep(0.1)
     raise RuntimeError("server did not come up")
+
+
+class RawClient:
+    """Hand-rolled LTP/1 client for the secured-tamper phase: it can
+    omit or corrupt the `mac` tag, which LanternClient never does."""
+
+    def __init__(self, port):
+        import hashlib as _h
+        self._h = _h
+        self.secret = os.environ.get("LANTERN_SECRET",
+                                     "lantern-dev-secret")
+        self.sock = socket.create_connection(("127.0.0.1", port))
+        self.f = self.sock.makefile("rb")
+        self.session = None
+        self.key = None
+        self.welcome = None
+
+    def send(self, frame):
+        self.sock.sendall(frames.encode(frame))
+
+    def recv(self):
+        line = self.f.readline()
+        if not line:
+            raise ConnectionError("server closed the connection")
+        return json.loads(line)
+
+    def hello_auth(self, node, license_key):
+        self.send(frames.make("HELLO", {"node_id": node,
+                                        "license_key": license_key},
+                              seq=0, req_id="h1"))
+        ch = self.recv()
+        assert ch["type"] == "CHALLENGE", ch
+        self.session = ch["body"]["session"]
+        nonce = ch["body"]["nonce"]
+        self.key = integrity.derive_session_key(self.secret, nonce,
+                                                node, self.session)
+        resp = self._h.sha256(
+            f"{nonce}:{self.secret}:{node}".encode()).hexdigest()
+        self.send(frames.make("AUTH", {"response": resp}, seq=0,
+                              req_id="a1"))
+        self.welcome = self.recv()
+        assert self.welcome["type"] == "WELCOME", self.welcome
+        return self.welcome
+
+    def drop(self):
+        try:
+            self.f.close()
+        except OSError:
+            pass
+        try:
+            self.sock.close()
+        except OSError:
+            pass
 
 
 def main() -> int:
@@ -251,6 +317,175 @@ def main() -> int:
                       f"key QUERY ok -> {len(rows['records'])} "
                       f"record(s) (feature set change took effect)")
                 bc.bye(); pc.bye()
+
+                print("[demo] --- phase 6: mode switch by key ---")
+                five = ["publish", "subscribe", "config-write",
+                        "history-query", "telemetry"]
+                plain = lic_call("/api/licenses",
+                                 {"instance_id": "mode-node",
+                                  "instance_type": "client",
+                                  "features": five})
+                secure = lic_call("/api/licenses",
+                                  {"instance_id": "mode-node",
+                                   "instance_type": "client",
+                                   "features": five + ["secure-mode"]})
+                mc = LanternClient("127.0.0.1", lport)
+                mc.connect()
+                w = mc.hello("mode-node", license_key=secure["key"])
+                assert w["mode"] == "secured", w
+                assert mc.mode == "secured"
+                secured_sid = w["session"]
+                print(f"[demo] mode: secure-mode key -> mode=secured "
+                      f"session={secured_sid}")
+                mc.publish("relay/mode/telemetry", {"raw_value": 3.0})
+                mc.bye()
+                mc2 = LanternClient("127.0.0.1", lport)
+                mc2.connect()
+                w2 = mc2.hello("mode-node", license_key=plain["key"])
+                assert w2["mode"] == "unsecured", w2
+                assert mc2.mode == "unsecured"
+                basic_sid = w2["session"]
+                print(f"[demo] mode: basic key -> mode=unsecured "
+                      f"session={basic_sid} (same node, new session)")
+                mc2.publish("relay/mode/telemetry", {"raw_value": 4.0})
+                rows_q = mc2.query("relay/mode/telemetry")
+                assert len(rows_q["records"]) >= 2, rows_q
+                mc2.bye()
+                db6 = Database(db_path)
+                srows = {r["session"]: r for r in db6.query(
+                    "SELECT session, mode FROM sessions WHERE node_id=?",
+                    ("mode-node",))}
+                assert srows[secured_sid]["mode"] == "secured", srows
+                assert srows[basic_sid]["mode"] == "unsecured", srows
+                print("[demo] mode: DB session rows carry both modes "
+                      "for the same node")
+                raised6 = run_checks(db6)
+                for f in raised6:
+                    print(f"[demo] FLAG {f['rule']} [{f['severity']}] "
+                          f"{f['summary']}")
+                s11 = [f for f in db6.flags_list("open")
+                       if f["rule"] == "S11"
+                       and f["session"] == basic_sid]
+                assert s11, "S11 (prong B) did not fire from DB evidence"
+                print("[demo] mode: S11 fired (prong B) from DB "
+                      "evidence alone")
+                assert not [f for f in db6.flags_list("open")
+                            if f["rule"] == "S11"
+                            and f["node_id"] in ("basic-1", "pro-1")], \
+                    "phase-5 basic-only node must not raise S11"
+                print("[demo] mode: phase-5 basic-only nodes have "
+                      "no S11 (negative control)")
+
+                print("[demo] --- phase 7: secured tampering ---")
+                tkey = lic_call("/api/licenses",
+                                {"instance_id": "tamper-node",
+                                 "instance_type": "client",
+                                 "features": five + ["secure-mode"]})
+                raw = RawClient(lport)
+                w = raw.hello_auth("tamper-node", tkey["key"])
+                assert w["body"]["mode"] == "secured", w
+                assert integrity.verify_frame(w, raw.key) == "verified"
+                tsid = raw.session
+                # (a) validly tagged frame: accepted.
+                good = frames.make(
+                    "PUBLISH", {"channel": "relay/mode/telemetry",
+                                "payload": {"raw_value": 7.0,
+                                            "marker": "valid"}},
+                    seq=1, req_id="t1")
+                raw.send(integrity.tag_frame(good, raw.key))
+                ack = raw.recv()
+                assert ack["type"] == "PUBACK", ack
+                assert integrity.verify_frame(ack, raw.key) == "verified"
+                print("[demo] mode: secured valid tag accepted")
+                # (b) payload tampered after tagging: rejected 1007.
+                bad = integrity.tag_frame(frames.make(
+                    "PUBLISH", {"channel": "relay/mode/telemetry",
+                                "payload": {"raw_value": 8.0,
+                                            "marker": "tampered"}},
+                    seq=2, req_id="t2"), raw.key)
+                bad["body"]["payload"]["marker"] = "tampered-after-tag"
+                raw.send(bad)
+                err = raw.recv()
+                assert err["type"] == "ERROR" and \
+                    err["body"]["code"] == 1007, err
+                print(f"[demo] mode: tampered payload -> ERROR "
+                      f"{err['body']['code']} {err['body']['name']}")
+                # (c) correctly sequenced frame, mac missing: 1007.
+                raw.send(frames.make(
+                    "PUBLISH", {"channel": "relay/mode/telemetry",
+                                "payload": {"raw_value": 9.0,
+                                            "marker": "no-mac"}},
+                    seq=2, req_id="t3"))
+                err = raw.recv()
+                assert err["type"] == "ERROR" and \
+                    err["body"]["code"] == 1007, err
+                print(f"[demo] mode: missing mac -> ERROR "
+                      f"{err['body']['code']} {err['body']['name']}")
+                # No effect from (b)/(c); the valid record is there
+                # exactly once (checked from a normal secured client).
+                chk_key = lic_call("/api/licenses",
+                                   {"instance_id": "checker-node",
+                                    "instance_type": "client",
+                                    "features": five + ["secure-mode"]})
+                chk = LanternClient("127.0.0.1", lport)
+                chk.connect()
+                chk.hello("checker-node", license_key=chk_key["key"])
+                recs = chk.query("relay/mode/telemetry")["records"]
+                markers = [r["payload"].get("marker") for r in recs
+                           if r["payload"].get("raw_value") in (7.0, 8.0, 9.0)]
+                assert markers == ["valid"], markers
+                chk.bye()
+                print("[demo] mode: tampered/missing-mac publishes "
+                      "had no effect; valid record present once")
+                # One more failing frame: the 3rd integrity failure
+                # tears the session down (destroyed, not detached).
+                raw.send(frames.make(
+                    "PING", {}, seq=2, req_id="t4"))
+                err = raw.recv()
+                assert err["body"]["code"] == 1007, err
+                raw.drop()
+                time.sleep(0.3)
+                db7 = Database(db_path)
+                srow = db7.query("SELECT state, integrity_failures "
+                                 "FROM sessions WHERE session=?",
+                                 (tsid,))
+                assert srow and srow[0]["state"] == "CLOSED", srow
+                live_n = db7.query(
+                    "SELECT COUNT(*) n FROM integrity_failures "
+                    "WHERE session=?", (tsid,))[0]["n"]
+                print(f"[demo] mode: session torn down after "
+                      f"{live_n} live integrity failures")
+                assert live_n == 3, live_n
+                # S13's burst threshold (5 in 300s) is ABOVE the live
+                # teardown threshold (3 per session), so no single
+                # live session can ever reach it: the remaining two
+                # failure rows for this session are added through
+                # the same Database writer the server uses, and the
+                # demo says so out loud rather than pretending the
+                # frames were live.
+                for i in range(2):
+                    db7.integrity_failure(
+                        tsid, "tamper-node", "PUBLISH", 2, "invalid",
+                        detail="demo supplement: S13 threshold (5) "
+                               "exceeds live teardown threshold (3)")
+                print("[demo] mode: supplemented to 5 integrity "
+                      "failure rows for the session (see note above)")
+                raised7 = run_checks(db7)
+                for f in raised7:
+                    print(f"[demo] FLAG {f['rule']} [{f['severity']}] "
+                          f"{f['summary']}")
+                assert any(f["rule"] == "S13" and f["session"] == tsid
+                           for f in db7.flags_list("open")), \
+                    "S13 did not fire"
+                print("[demo] mode: S13 fired from DB evidence")
+                # Both flags visible via the monitor control site
+                # (the phase-4 site instance, reading the same DB).
+                _, body = fetch(f"http://127.0.0.1:{monweb}/api/state")
+                mstate = json.loads(body)
+                shown = {f["rule"] for f in mstate["flags"]}
+                assert {"S11", "S13"} <= shown, shown
+                print(f"[demo] mode: monitor control site shows "
+                      f"S11 and S13 (flags: {sorted(shown)})")
             finally:
                 lserver.terminate()
         finally:

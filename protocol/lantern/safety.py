@@ -350,35 +350,70 @@ def run_checks(db: Database) -> list[dict]:
 
     # S12 — case B (high): >= 2 distinct key_fp values under one
     # session (key changed mid-session), from mode_events.
+    # Fingerprint sources, in the merged schema's own terms: a
+    # mode_events.key_fp column if the schema carries one, AND
+    # key_change events, which the server writes with
+    # from_value=<old key_fp> / to_value=<new key_fp> (db.py's
+    # mode_events has no key_fp column, so without this second
+    # source the rule could never fire on a real database).
     me_cols = _table_cols(db, "mode_events")
-    if me_cols and "key_fp" in me_cols:
+    if me_cols:
         me_sess = _pick(me_cols, "session", "session_id")
+        me_from = _pick(me_cols, "from_value", "from_mode")
+        me_to = _pick(me_cols, "to_value", "to_mode")
         if me_sess:
-            for r in db.query(
-                    f"SELECT {me_sess} AS session, node_id,"
-                    " COUNT(DISTINCT key_fp) AS k FROM mode_events"
-                    " WHERE key_fp IS NOT NULL"
-                    f" GROUP BY {me_sess}, node_id HAVING k >= 2"):
+            by_session: dict = {}
+            for e in db.query(
+                    f"SELECT * FROM mode_events ORDER BY id"):
+                fps = by_session.setdefault(
+                    (e.get(me_sess), e.get("node_id")), [])
+                candidates = []
+                if "key_fp" in me_cols and e.get("key_fp"):
+                    candidates.append(e["key_fp"])
+                if e.get("event") == "key_change":
+                    for col in (me_from, me_to):
+                        v = e.get(col) if col else None
+                        # Secured-resume rekey events carry the
+                        # literals session-key / session-key-rotated,
+                        # not license-key fingerprints.
+                        if v and v not in ("session-key",
+                                           "session-key-rotated"):
+                            candidates.append(v)
+                for fp in candidates:
+                    if fp not in fps:
+                        fps.append(fp)
+            for (session, node_id), fps in by_session.items():
+                if session is None or len(fps) < 2:
+                    continue
                 # Demo exclusion: skip if the session row is demo.
-                srow = _session_row(r["session"])
+                srow = _session_row(session)
                 if src_col and srow and \
                         srow[0].get(src_col) in DEMO_SOURCES:
                     continue
+                # Cross-session key switches are legitimate, not a
+                # mid-session change: the server records a key_change
+                # event under a NEW session whose from_value is the
+                # node's PREVIOUS session's key. So a fingerprint
+                # only counts as anomalous if it is not the key_fp
+                # of any session of this node -- i.e. it appeared
+                # under this session without ever being a session
+                # key in its own right.
+                if "key_fp" in s_cols and node_id is not None:
+                    node_fps = {r["key_fp"] for r in db.query(
+                        "SELECT key_fp FROM sessions WHERE node_id=?"
+                        " AND key_fp IS NOT NULL", (node_id,))}
+                    if not [f for f in fps if f not in node_fps]:
+                        continue
                 ev_rows = db.query(
                     f"SELECT * FROM mode_events WHERE {me_sess}=?"
-                    " AND key_fp IS NOT NULL ORDER BY id",
-                    (r["session"],))
-                fps = []
-                for e in ev_rows:
-                    if e.get("key_fp") not in fps:
-                        fps.append(e.get("key_fp"))
+                    " ORDER BY id", (session,))
                 mode_now = srow[0].get("mode") if srow else None
                 ev = [{"rule_detail": "S12-B", "mode": mode_now,
                        "mode_at_raise": mode_now}] + ev_rows + srow
                 fp_txt = " -> ".join(str(f) for f in fps)
                 raise_flag(
-                    "S12", r["session"], r["node_id"], "high",
-                    f"S12: session {r['session']} changed license key"
+                    "S12", session, node_id, "high",
+                    f"S12: session {session} changed license key"
                     f" mid-session (fp {fp_txt})", ev)
 
     # S13 — INTEGRITY_FAILURE_BURST (high): >= 5 integrity failures

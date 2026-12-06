@@ -1,18 +1,21 @@
-"""Modes safety rules S11-S13 (modes-plan section 6, plan-04 detail).
+"""Modes safety rules S11-S13 (modes-plan section 6).
 
-Fixtures build the modes schema exactly as specified in plan-04
-section 2 (the names this agent codes against):
+Fixtures use the ACTUAL merged schema from protocol/lantern/db.py
+(no fixture-local migration -- Database() already creates it):
 
-  sessions += mode TEXT, secured_capable INTEGER, key_fp TEXT,
-              features TEXT (JSON), licensing_source TEXT
-  mode_events(id, t, session, node_id, event, from_mode, to_mode,
-              key_fp, secured_capable, detail)
+  sessions += mode TEXT, mode_source TEXT, secured_capable INTEGER,
+              key_fp TEXT, features_snapshot TEXT (JSON),
+              mode_decided_at REAL, integrity_failures INTEGER
+  mode_events(id, t, session, node_id, event, from_value, to_value,
+              detail)   -- no key_fp column: the server records a
+              key_change event with from_value=old key_fp and
+              to_value=new key_fp (see server.py AUTH handling)
   integrity_failures(id, t, session, node_id, frame_type, seq,
-                     req_id, reason, detail)
+                     reason, detail)   -- no req_id column
 
-(The integrated plan's synonyms -- mode_source / features_snapshot,
-mode_events.from_value/to_value/ts/session_id -- are tolerated by
-safety.py at runtime; see safety._table_cols/_pick.)
+safety.py tolerates synonyms via PRAGMA probing
+(safety._table_cols/_pick); these tests prove it works against the
+real column names above.
 """
 import json
 import os
@@ -27,32 +30,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "protocol"))
 from lantern.db import Database          # noqa: E402
 from lantern.safety import RULES, run_checks  # noqa: E402
 
-MIGRATION = """
-ALTER TABLE sessions ADD COLUMN mode TEXT;
-ALTER TABLE sessions ADD COLUMN secured_capable INTEGER;
-ALTER TABLE sessions ADD COLUMN key_fp TEXT;
-ALTER TABLE sessions ADD COLUMN features TEXT;
-ALTER TABLE sessions ADD COLUMN licensing_source TEXT;
-CREATE TABLE IF NOT EXISTS mode_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, t REAL, session TEXT,
-    node_id TEXT, event TEXT, from_mode TEXT, to_mode TEXT,
-    key_fp TEXT, secured_capable INTEGER, detail TEXT);
-CREATE TABLE IF NOT EXISTS integrity_failures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, t REAL, session TEXT,
-    node_id TEXT, frame_type TEXT, seq INTEGER, req_id TEXT,
-    reason TEXT, detail TEXT);
-"""
-
 
 class ModesDB(unittest.TestCase):
     def setUp(self):
         fd, self.path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
+        # Database() creates the full merged schema (db.py SCHEMA +
+        # PRAGMA-guarded migration); no fixture migration is needed
+        # or wanted -- a second ALTER would collide with it.
         self.db = Database(self.path)
-        conn = sqlite3.connect(self.path)
-        conn.executescript(MIGRATION)
-        conn.commit()
-        conn.close()
+        self._last_fp = {}
         self.now = time.time()
 
     def tearDown(self):
@@ -73,28 +60,36 @@ class ModesDB(unittest.TestCase):
                     features=None):
         self._exec(
             "INSERT INTO sessions (session, node_id, state, opened_at,"
-            " last_seen, detached, mode, secured_capable, key_fp,"
-            " features, licensing_source) VALUES (?,?,?,?,?,0,?,?,?,?,?)",
-            (session, node, state, self.now, self.now, mode, capable,
-             key_fp, json.dumps(features or []), source))
+            " last_seen, detached, mode, mode_source, secured_capable,"
+            " key_fp, features_snapshot) VALUES (?,?,?,?,?,0,?,?,?,?,?)",
+            (session, node, state, self.now, self.now, mode, source,
+             capable, key_fp, json.dumps(features or [])))
 
     def add_mode_event(self, session, node, event, from_mode, to_mode,
                        key_fp=None, capable=None):
+        # Real mode_events has no key_fp column: the server writes a
+        # key_change event as from_value=<old key_fp>,
+        # to_value=<new key_fp>; mirror that here, tracking the
+        # previous fingerprint per session.
+        from_value, to_value = from_mode, to_mode
+        if event == "key_change" and key_fp is not None:
+            from_value = self._last_fp.get(session, from_value)
+            to_value = key_fp
+        if key_fp is not None:
+            self._last_fp[session] = key_fp
         self._exec(
             "INSERT INTO mode_events (t, session, node_id, event,"
-            " from_mode, to_mode, key_fp, secured_capable, detail)"
-            " VALUES (?,?,?,?,?,?,?,?,?)",
-            (self.now, session, node, event, from_mode, to_mode,
-             key_fp, capable, ""))
+            " from_value, to_value, detail) VALUES (?,?,?,?,?,?,?)",
+            (self.now, session, node, event, from_value, to_value, ""))
 
     def add_integrity(self, session, node, n, reason="bad_mac", age=10):
         for i in range(n):
             self._exec(
                 "INSERT INTO integrity_failures (t, session, node_id,"
-                " frame_type, seq, req_id, reason, detail)"
-                " VALUES (?,?,?,?,?,?,?,?)",
+                " frame_type, seq, reason, detail)"
+                " VALUES (?,?,?,?,?,?,?)",
                 (self.now - age + i, session, node, "PUBLISH", i + 1,
-                 f"r{i}", reason, ""))
+                 reason, ""))
 
     def rules_raised(self, raised=None):
         if raised is None:

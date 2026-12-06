@@ -85,9 +85,15 @@
       "id": "K-ERR"
     },
     {
+      "area": "integrity teardown threshold and failure-counting window for secured sessions: repeated integrity failures end the session (the behaviour class is documented; the exact count and window are not)",
+      "category": "partial",
+      "discovery": "probe: in a secured session, send frames that fail the integrity check and count how many are rejected before the session is torn down",
+      "id": "M-INT"
+    },
+    {
       "id": "L-PROTO",
       "category": "whole-protocol",
-      "area": "the server<->licensing-service protocol: how keys are validated and feature sets resolved (the licensing service itself is a separate repository/product; user-level licensing instructions ARE documented in docs/licensing-user.md)",
+      "area": "the server<->licensing-service protocol: how keys are validated and feature sets and session modes resolved (the licensing service itself is a separate repository/product; user-level licensing instructions ARE documented in docs/licensing-user.md)",
       "discovery": "observe server behaviour as license feature sets change (features appearing/disappearing), and observe traffic between server and the licensing service"
     }
   ],
