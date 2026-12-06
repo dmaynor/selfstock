@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "selfstock"
+version = "0.1.0"
+description = "An agent harness where the agent builds its own knowledge base from a page of seed terms, before it is tasked."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "SelfStock contributors" }]
+keywords = ["agent", "harness", "knowledge-base", "rag", "vector-store"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+selfstock = "selfstock.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

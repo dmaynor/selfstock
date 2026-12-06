@@ -1,0 +1,270 @@
+"""Drivers: the thing that decides what the agent does.
+
+A driver is the agent's decision-maker. Two ship with v0:
+
+* ``ScriptedDriver`` — deterministic, credential-free. It follows the
+  method's loop honestly: research the seed terms, store the evidence,
+  form questions the documents leave open, probe the simulator to
+  answer them, store the raw experiment results, and draw conclusions
+  that cite their evidence. It exists so the full pipeline — learning,
+  experimentation, storage, retrieval, scoring — can be run and tested
+  with no model and no API key. Its scores measure the *pipeline*, not
+  a model's judgement.
+* ``LLMDriver`` — a real model behind the same tool facade, driven
+  through a small JSON action protocol. The model chooses its own
+  queries, experiments, and conclusions, inside the host budget.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import urllib.request
+
+from .learn import BudgetExceeded, LearningContext
+from .meter import approx_tokens
+
+_ERR_Q_RE = re.compile(r"What does error code (\S+) indicate\?")
+_FACT_Q_RE = re.compile(r"What is the (.+?) of the (.+?)\?")
+_OVERDRIVE_Q_RE = re.compile(r"In overdrive mode, what is the effective seal pressure of the (.+?)\?")
+_HOT_Q_RE = re.compile(r"In hot mode, what is the compensated seal pressure of the (.+?)\?")
+_GOV_Q_RE = re.compile(r"What is the (.+?) output for demand code (\d+)\?")
+
+
+def _probe_code(simulator_path: str, args: list[str]) -> str:
+    return (
+        "import json, subprocess, sys\n"
+        f"proc = subprocess.run([sys.executable, {simulator_path!r}] + {args!r}, "
+        "capture_output=True, text=True)\n"
+        "print(proc.stdout.strip())\n"
+    )
+
+
+class ScriptedDriver:
+    name = "scripted"
+
+    # -- learning ---------------------------------------------------------
+    def learn(self, seed_terms: list[str], ctx: LearningContext) -> None:
+        stored_ids: list[int] = []
+        seen_docs: set[str] = set()
+        entities: list[str] = []
+        governor: str | None = None
+        for term in seed_terms:
+            if term.endswith(" governor"):
+                governor = term
+            try:
+                hits = ctx.search(term, k=3)
+            except BudgetExceeded:
+                break
+            for hit in hits:
+                if hit.doc_id in seen_docs:
+                    continue
+                seen_docs.add(hit.doc_id)
+                if hit.doc_id.startswith("spec-"):
+                    ent = hit.doc_id[len("spec-"):].replace("-", " ")
+                    if ent not in entities:
+                        entities.append(ent)
+                try:
+                    ids = ctx.store_source(ctx.read_doc(hit.doc_id),
+                                           source=hit.doc_id, query=term)
+                except BudgetExceeded:
+                    ids = []
+                stored_ids.extend(ids)
+
+        if not ctx.simulator_path:
+            return
+        # Research leaves questions open (the documentation's holes).
+        # Hypothesise, probe the simulator, store the raw evidence, then
+        # conclude — citing the evidence each conclusion rests on.
+        probes: list[tuple[str, list[str], str]] = []
+        for ent in entities:
+            probes.append(("overdrive", ["probe", ent, "overdrive"], ent))
+            probes.append(("hot", ["probe", ent, "hot"], ent))
+        for demand in range(1, 6):
+            probes.append(("blackbox", ["blackbox", str(demand)], str(demand)))
+
+        for kind, args, key in probes:
+            code = _probe_code(ctx.simulator_path, args)
+            try:
+                result = ctx.experiment(code)
+            except BudgetExceeded:
+                break
+            if not result.ok or not result.stdout.strip():
+                continue
+            try:
+                obs = json.loads(result.stdout.strip().splitlines()[-1])
+            except json.JSONDecodeError:
+                continue
+            if "error" in obs:
+                continue
+            exp_id = ctx.store_experiment(
+                f"Simulator probe {args} observed: {json.dumps(obs)}",
+                run=code, surface="simulator")
+            try:
+                if kind == "overdrive":
+                    ctx.store_conclusion(
+                        f"The effective seal pressure of the {key} in overdrive mode "
+                        f"is {obs['effective_seal_pressure']}.",
+                        derived_from=[exp_id])
+                elif kind == "hot":
+                    ctx.store_conclusion(
+                        f"The compensated seal pressure of the {key} in hot mode "
+                        f"is {obs['compensated_seal_pressure']}.",
+                        derived_from=[exp_id])
+                elif kind == "blackbox" and governor:
+                    ctx.store_conclusion(
+                        f"The {governor} output for demand code {key} is {obs['output']}.",
+                        derived_from=[exp_id])
+            except BudgetExceeded:
+                break
+
+    # -- task phase ---------------------------------------------------------
+    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None) -> str:
+        """Extractive answering over retrieved text. No retrieval, no answer."""
+        if not retrieved:
+            return "unknown"
+        joined = "\n".join(retrieved)
+        m = _OVERDRIVE_Q_RE.search(question)
+        if m:
+            ent = m.group(1)
+            fm = re.search(rf"effective seal pressure of the {re.escape(ent)} in overdrive mode is ([^.]+)\.", joined)
+            return fm.group(1).strip() if fm else "unknown"
+        m = _HOT_Q_RE.search(question)
+        if m:
+            ent = m.group(1)
+            fm = re.search(rf"compensated seal pressure of the {re.escape(ent)} in hot mode is ([^.]+)\.", joined)
+            return fm.group(1).strip() if fm else "unknown"
+        m = _GOV_Q_RE.search(question)
+        if m:
+            gov, demand = m.group(1), m.group(2)
+            fm = re.search(rf"{re.escape(gov)} output for demand code {demand} is ([^.]+)\.", joined)
+            return fm.group(1).strip() if fm else "unknown"
+        m = _ERR_Q_RE.search(question)
+        if m:
+            code = m.group(1)
+            em = re.search(rf"Error code {re.escape(code)} indicates an? ([^.]+)\.", joined)
+            return em.group(1).strip() if em else "unknown"
+        m = _FACT_Q_RE.search(question)
+        if m:
+            prop, ent = m.group(1), m.group(2)
+            fm = re.search(rf"The {re.escape(prop)} of the {re.escape(ent)} is ([^.]+)\.", joined)
+            return fm.group(1).strip() if fm else "unknown"
+        return "unknown"
+
+
+# ---------------------------------------------------------------------------
+# LLM driver
+# ---------------------------------------------------------------------------
+
+def _openai_chat_fn(model: str = "gpt-4o-mini"):
+    api_key = os.environ.get("OPENAI_API_KEY", "")
+    if not api_key:
+        raise RuntimeError(
+            "LLMDriver needs a model API key: OPENAI_API_KEY is not set in the environment."
+        )
+
+    def chat(messages: list[dict]) -> str:
+        body = json.dumps({"model": model, "messages": messages,
+                           "temperature": 0}).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=body,
+            headers={"Authorization": f"Bearer {api_key}",
+                     "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        return payload["choices"][0]["message"]["content"]
+
+    return chat
+
+
+_LEARN_SYSTEM = """You are an agent in a learning phase, following a research loop: \
+research, hypothesise, experiment, conclude. You have seed terms for an area you may \
+not know, and tools exposed as JSON actions, one per reply:
+{"action": "search", "query": "..."} — search the source corpus
+{"action": "read", "doc_id": "..."} — read a document found by search
+{"action": "store", "doc_id": "..."} — store a read document as source evidence
+{"action": "probe", "code": "..."} — run a Python experiment in the sandbox \
+(e.g. probing the bench simulator named in the documents); the observation is \
+stored automatically as experiment evidence and its entry id is returned
+{"action": "conclude", "text": "...", "evidence": [ids]} — store a conclusion \
+citing the evidence entry ids it rests on; uncited conclusions are rejected
+{"action": "done"} — finish learning
+Documents are deliberately incomplete: mechanisms are described without their \
+parameters, and some components are proprietary black boxes. Where the documents \
+leave a question open, form a hypothesis and answer it by experiment, then \
+conclude from the evidence. You will not have corpus or simulator access later — \
+only what you store. Searches, experiments, and storage are metered."""
+
+
+class LLMDriver:
+    name = "llm"
+
+    def __init__(self, chat_fn=None, model: str = "gpt-4o-mini", max_steps: int = 120):
+        self.chat = chat_fn or _openai_chat_fn(model)
+        self.max_steps = max_steps
+
+    def learn(self, seed_terms: list[str], ctx: LearningContext) -> None:
+        messages = [
+            {"role": "system", "content": _LEARN_SYSTEM},
+            {"role": "user", "content": "Seed terms:\n" + "\n".join(f"- {t}" for t in seed_terms)
+             + (f"\n\nBench simulator path: {ctx.simulator_path}" if ctx.simulator_path else "")},
+        ]
+        read_docs: dict[str, str] = {}
+        for _ in range(self.max_steps):
+            reply = self.chat(messages)
+            ctx.meter.prompt_tokens += sum(approx_tokens(m["content"]) for m in messages[-2:])
+            ctx.meter.completion_tokens += approx_tokens(reply)
+            messages.append({"role": "assistant", "content": reply})
+            try:
+                action = json.loads(reply[reply.index("{"): reply.rindex("}") + 1])
+            except (ValueError, json.JSONDecodeError):
+                messages.append({"role": "user", "content": "Reply with one JSON action only."})
+                continue
+            kind = action.get("action")
+            try:
+                if kind == "search":
+                    hits = ctx.search(action["query"], k=5)
+                    obs = "\n".join(f"{h.doc_id}: {h.snippet[:200]}" for h in hits) or "no hits"
+                elif kind == "read":
+                    text = ctx.read_doc(action["doc_id"])
+                    read_docs[action["doc_id"]] = text
+                    obs = text[:3000]
+                elif kind == "store":
+                    doc_id = action["doc_id"]
+                    text = read_docs.get(doc_id) or ctx.read_doc(doc_id)
+                    ids = ctx.store_source(text, source=doc_id, query="llm")
+                    obs = f"stored {doc_id} as evidence entries {ids}"
+                elif kind == "probe":
+                    result = ctx.experiment(action["code"])
+                    exp_id = ctx.store_experiment(
+                        f"Experiment observed: stdout={result.stdout!r} stderr={result.stderr!r}",
+                        run=action["code"], surface="sandbox")
+                    obs = f"experiment entry {exp_id}: {result.stdout[:1000]}"
+                elif kind == "conclude":
+                    cid = ctx.store_conclusion(action["text"],
+                                               derived_from=[int(i) for i in action["evidence"]])
+                    obs = f"conclusion stored as entry {cid}"
+                elif kind == "done":
+                    return
+                else:
+                    obs = f"unknown action: {kind}"
+            except BudgetExceeded:
+                return
+            except (ValueError, KeyError) as exc:
+                obs = f"action rejected: {exc}"
+            messages.append({"role": "user", "content": obs})
+
+    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None) -> str:
+        context = "\n\n".join(retrieved) if retrieved else "(no knowledge available)"
+        if seed_terms_text:
+            context = f"Seed terms for the area:\n{seed_terms_text}\n\n{context}"
+        messages = [
+            {"role": "system", "content": "Answer the question from the knowledge provided. "
+             "If the knowledge does not contain the answer, reply exactly: unknown"},
+            {"role": "user", "content": f"Knowledge:\n{context}\n\nQuestion: {question}"},
+        ]
+        return self.chat(messages).strip()
