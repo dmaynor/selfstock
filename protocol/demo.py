@@ -18,10 +18,12 @@ Phases:
   7. Secured tampering: validly tagged frames are accepted,
      tampered / tagless frames are rejected 1007 with no effect,
      the session is torn down at the 3rd live integrity failure,
-     and S13 is demonstrated (its burst threshold of 5 sits above
-     the live teardown threshold of 3, so two further failure rows
-     are added through the DB writer — said out loud in the phase
-     output); S11 and S13 are shown via the monitor control site.
+     and S13 is demonstrated from real client traffic alone:
+     S13 is node-scoped (>= 5 integrity failures in 300 s for one
+     node, across its sessions), so a second secured session from
+     the same node commits 2 more real tampered frames (5 node-wide
+     in-window) and S13 fires; S11 and S13 are shown via the
+     monitor control site.
 
 Exits non-zero on any failed assertion.
 
@@ -456,28 +458,62 @@ def main() -> int:
                 print(f"[demo] mode: session torn down after "
                       f"{live_n} live integrity failures")
                 assert live_n == 3, live_n
-                # S13's burst threshold (5 in 300s) is ABOVE the live
-                # teardown threshold (3 per session), so no single
-                # live session can ever reach it: the remaining two
-                # failure rows for this session are added through
-                # the same Database writer the server uses, and the
-                # demo says so out loud rather than pretending the
-                # frames were live.
+                # S13 is node-scoped: 3 failures from this one
+                # session alone must NOT fire it.
+                run_checks(db7)
+                assert not [f for f in db7.flags_list("open")
+                            if f["rule"] == "S13"], \
+                    "S13 fired on a single session's 3 failures"
+                print("[demo] mode: 3 failures from one session "
+                      "alone do not fire node-scoped S13")
+                # A second secured session from the SAME node
+                # commits 2 more integrity failures with real
+                # tampered (tagless) frames: 5 real failures
+                # node-wide within the window -> S13 fires. No
+                # failure rows are written by the demo itself.
+                raw2 = RawClient(lport)
+                w2 = raw2.hello_auth("tamper-node", tkey["key"])
+                assert w2["body"]["mode"] == "secured", w2
+                tsid2 = raw2.session
+                assert tsid2 != tsid, (tsid, tsid2)
                 for i in range(2):
-                    db7.integrity_failure(
-                        tsid, "tamper-node", "PUBLISH", 2, "invalid",
-                        detail="demo supplement: S13 threshold (5) "
-                               "exceeds live teardown threshold (3)")
-                print("[demo] mode: supplemented to 5 integrity "
-                      "failure rows for the session (see note above)")
-                raised7 = run_checks(db7)
+                    raw2.send(frames.make("PING", {}, seq=1,
+                                          req_id=f"u{i + 1}"))
+                    err = raw2.recv()
+                    assert err["type"] == "ERROR" and \
+                        err["body"]["code"] == 1007, err
+                    print(f"[demo] mode: second session tampered "
+                          f"frame {i + 1} -> ERROR "
+                          f"{err['body']['code']} {err['body']['name']}")
+                raw2.drop()
+                time.sleep(0.3)
+                db7b = Database(db_path)
+                per_session = {r["session"]: r["n"] for r in
+                               db7b.query(
+                                   "SELECT session, COUNT(*) n FROM"
+                                   " integrity_failures WHERE"
+                                   " node_id=? GROUP BY session",
+                                   ("tamper-node",))}
+                assert per_session.get(tsid) == 3, per_session
+                assert per_session.get(tsid2) == 2, per_session
+                node_n = db7b.query(
+                    "SELECT COUNT(*) n FROM integrity_failures "
+                    "WHERE node_id=?", ("tamper-node",))[0]["n"]
+                print(f"[demo] mode: second secured session from "
+                      f"the same node added 2 real failures; "
+                      f"{node_n} integrity failures node-wide "
+                      f"(3 + 2 across two sessions)")
+                assert node_n == 5, node_n
+                raised7 = run_checks(db7b)
                 for f in raised7:
                     print(f"[demo] FLAG {f['rule']} [{f['severity']}] "
                           f"{f['summary']}")
-                assert any(f["rule"] == "S13" and f["session"] == tsid
-                           for f in db7.flags_list("open")), \
+                assert any(f["rule"] == "S13"
+                           and f["node_id"] == "tamper-node"
+                           for f in db7b.flags_list("open")), \
                     "S13 did not fire"
-                print("[demo] mode: S13 fired from DB evidence")
+                print("[demo] mode: S13 fired from DB evidence "
+                      "(real client traffic alone)")
                 # Both flags visible via the monitor control site
                 # (the phase-4 site instance, reading the same DB).
                 _, body = fetch(f"http://127.0.0.1:{monweb}/api/state")

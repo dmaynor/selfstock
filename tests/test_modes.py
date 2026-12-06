@@ -15,18 +15,15 @@ test_modes_safety.py (crafted-DB monitor rules):
 * tamper variants the server tests do not pin: payload tampered
   after tagging, req_id swapped after tagging, seq swapped after
   tagging (all must be 1007, never 1005/cache) (section 2.B);
+* live tamper trip feeding the burst rule from live frames alone
+  (plan-10 section 2.H): S13 is node-scoped, so 3 live failures
+  tearing down one session plus 2 live failures in a second
+  session of the same node reach the threshold of 5;
 * a full pre-modes-schema DB file opening under the new code with
   its rows preserved (section 2.G).
 
 Deliberately skipped, with reasons:
 
-* plan-10 2.H "live tamper trip feeds the burst rule from live
-  frames alone": impossible by design in the merged tree -- the
-  integrity teardown threshold (3rd failure destroys the session)
-  is BELOW the S13 burst threshold (5 in 300s), so one live session
-  can never accumulate 5 integrity_failures rows. S13 is covered
-  by crafted-DB tests in test_modes_safety.py and by the demo's
-  phase 7, which supplements through the DB writer and says so.
 * plan-10 2.C "tampered retry is not served from cache": the merged
   server dedups on req_id BEFORE integrity verification
   (modes-plan section 4 verification order), so a re-req_id'd frame
@@ -291,6 +288,38 @@ class TestTamperVariants(ModeFixture):
         err = c.recv()
         self.assertEqual(err["body"]["code"], 1007)
         c.drop()
+
+
+class TestLiveS13Burst(ModeFixture):
+    def test_live_burst_across_two_sessions_same_node_fires(self):
+        # Session 1: 3 tagless frames -> 1007 each, the 3rd tears
+        # the session down. Those 3 alone must not fire S13.
+        c1 = RawClient(self.port)
+        c1.hello_auth("burst-node", "key-sec")
+        for _ in range(3):
+            c1.send(frames.make("PING", {}, seq=1, req_id="b1"))
+            self.assertEqual(c1.recv()["body"]["code"], 1007)
+        c1.drop()
+        db = Database(self.db_path)
+        run_checks(db)
+        self.assertNotIn("S13", {f["rule"] for f in db.flags_list()})
+        # Session 2, same node: 2 more live failures -> 5 node-wide.
+        c2 = RawClient(self.port)
+        c2.hello_auth("burst-node", "key-sec")
+        self.assertNotEqual(c1.session, c2.session)
+        for _ in range(2):
+            c2.send(frames.make("PING", {}, seq=1, req_id="b2"))
+            self.assertEqual(c2.recv()["body"]["code"], 1007)
+        c2.drop()
+        rows = self.db_rows(
+            "SELECT COUNT(*) n FROM integrity_failures "
+            "WHERE node_id='burst-node'")
+        self.assertEqual(rows[0]["n"], 5)
+        raised = run_checks(db)
+        s13 = [f for f in raised if f["rule"] == "S13"]
+        self.assertEqual(len(s13), 1, raised)
+        self.assertEqual(s13[0]["node_id"], "burst-node")
+        self.assertEqual(s13[0]["severity"], "high")
 
 
 class TestWelcomeDbSiteConsistency(ModeFixture):

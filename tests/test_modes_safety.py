@@ -153,9 +153,48 @@ class ModesDB(unittest.TestCase):
         self.add_integrity("s-sec", "node-e", 5)
         raised = self.rules_raised()
         self.assertIn("S13", raised)
+        self.assertEqual(raised["S13"]["node_id"], "node-e")
         self.assertEqual(raised["S13"]["severity"], "high")
         self.assertIn("bad_mac", raised["S13"]["summary"])
         self.assertTrue(raised["S13"]["evidence"])
+
+    def test_s13_burst_across_two_sessions_same_node_fires(self):
+        # Node scope: 3 in session A + 2 in session B, same node.
+        self.add_session("s-split-a", "node-split", mode="secured",
+                         capable=1, key_fp="121211112222")
+        self.add_session("s-split-b", "node-split", mode="secured",
+                         capable=1, key_fp="121211112222")
+        self.add_integrity("s-split-a", "node-split", 3)
+        self.add_integrity("s-split-b", "node-split", 2)
+        raised = self.rules_raised()
+        self.assertIn("S13", raised)
+        self.assertEqual(raised["S13"]["severity"], "high")
+        self.assertEqual(raised["S13"]["node_id"], "node-split")
+        self.assertIn("node", raised["S13"]["summary"])
+        self.assertIn("node-split", raised["S13"]["summary"])
+        ev = json.dumps(raised["S13"]["evidence"])
+        self.assertIn("s-split-a", ev)
+        self.assertIn("s-split-b", ev)
+
+    def test_s13_three_in_one_session_alone_no_fire(self):
+        # A single session's 3 failures (the live teardown count)
+        # alone must not reach the node threshold of 5.
+        self.add_session("s-three", "node-three", mode="secured",
+                         capable=1, key_fp="343411112222")
+        self.add_integrity("s-three", "node-three", 3)
+        raised = self.rules_raised()
+        self.assertNotIn("S13", raised)
+
+    def test_s13_split_across_different_nodes_no_fire(self):
+        # 3 + 2 across DIFFERENT nodes must not combine.
+        self.add_session("s-x-a", "node-x", mode="secured", capable=1,
+                         key_fp="565611112222")
+        self.add_session("s-y-b", "node-y", mode="secured", capable=1,
+                         key_fp="787811112222")
+        self.add_integrity("s-x-a", "node-x", 3)
+        self.add_integrity("s-y-b", "node-y", 2)
+        raised = self.rules_raised()
+        self.assertNotIn("S13", raised)
 
     def test_s13_below_threshold_no_fire(self):
         self.add_session("s-sec4", "node-f", mode="secured", capable=1,

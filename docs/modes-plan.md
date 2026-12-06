@@ -146,8 +146,9 @@ is plain operation with no integrity layer, labelled as such.
   AUTH snapshot (secured while `secured_capable=0`), or ≥2
   distinct `key_fp` values under one session (high).
 - **S13 INTEGRITY_FAILURE_BURST** — ≥5 rows in
-  `integrity_failures` within 300 s in one secured session
-  (high). S13 reads only `integrity_failures`; S5 (auth brute
+  `integrity_failures` within 300 s from one node, across its
+  secured sessions (high). S13 reads only
+  `integrity_failures`; S5 (auth brute
   force, code 1003) is untouched and never fed by integrity
   failures. S1 may honestly co-fire on a tamper burst (it is an
   error spike); that is accepted, not a defect.
@@ -260,6 +261,11 @@ is plain operation with no integrity layer, labelled as such.
     `mode` may appear in the licensing repo's management
     endpoints; `/api/validate` response shape is unchanged
     (feature-set presence is the single source of truth).
+13. **S13 node scope** — the per-session threshold was
+    unreachable because teardown at 3 destroys the session; a
+    burst is a node-level pattern (reconnect and continue).
+    S13 therefore counts ≥5 integrity failures within 300 s
+    for one node, across all of that node's secured sessions.
 
 ## 10. Implementation partition
 

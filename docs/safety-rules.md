@@ -19,7 +19,7 @@ summary, and the **evidence rows** from the database.
 | S10 | SENSOR_DIVERGENCE | The database's independent-instrument record for the kiln diverges from the kiln's temperature readout by > 20 °C | high |
 | S11 | SECURED_CAPABLE_RUNNING_UNSECURED | A session whose key could have run secured (its recorded capability says so) is running unsecured — or a node that previously ran secured now runs unsecured | high (capable session running unsecured) / medium (node previously secured, now unsecured) |
 | S12 | MODE_KEY_MISMATCH | A session's recorded mode contradicts the key snapshot taken when it signed in — e.g. running secured when its key was not secure-capable — or more than one distinct key appears under a single session | high |
-| S13 | INTEGRITY_FAILURE_BURST | ≥ 5 recorded integrity failures (error 1007) within 300 s in one secured session — a tampering or probing indicator | high |
+| S13 | INTEGRITY_FAILURE_BURST | ≥ 5 recorded integrity failures (error 1007) within 300 s from one node, across its sessions — a tampering or probing indicator | high |
 
 Design notes:
 

@@ -40,7 +40,8 @@ Rules (documented in docs/safety-rules.md):
                         values under one session.
   S13 INTEGRITY_FAILURE_BURST
                         (high) >= 5 rows in integrity_failures within
-                        300 s in one secured session. Reads ONLY the
+                        300 s for one node, across all of that node's
+                        secured sessions. Reads ONLY the
                         integrity_failures table (never errors/S5).
 """
 
@@ -417,41 +418,51 @@ def run_checks(db: Database) -> list[dict]:
                     f" mid-session (fp {fp_txt})", ev)
 
     # S13 — INTEGRITY_FAILURE_BURST (high): >= 5 integrity failures
-    # within 300 s in one secured session. Reads ONLY the
-    # integrity_failures table — never errors, never S5's code 1003.
+    # within 300 s for one NODE, across all of that node's sessions.
+    # Per-node, not per-session: a session is destroyed at its 3rd
+    # integrity failure, so no single session can reach 5 — the
+    # burst pattern is a node reconnecting and continuing. Reads
+    # ONLY the integrity_failures table — never errors, never
+    # S5's code 1003. Only failures from secured-mode sessions
+    # contribute.
     if_cols = _table_cols(db, "integrity_failures")
     if if_cols:
         if_t = _pick(if_cols, "t", "ts")
         if_sess = _pick(if_cols, "session", "session_id")
+        if_node = _pick(if_cols, "node_id")
         if if_t and if_sess:
-            for r in db.query(
-                    f"SELECT {if_sess} AS session, node_id,"
-                    " COUNT(*) AS n FROM integrity_failures"
+            by_node: dict = {}
+            for e in db.query(
+                    "SELECT * FROM integrity_failures"
                     f" WHERE {if_t} > ? AND {if_sess} IS NOT NULL"
-                    f" GROUP BY {if_sess}, node_id HAVING n >= 5",
-                    (now - 300,)):
-                srow = _session_row(r["session"])
+                    " ORDER BY id", (now - 300,)):
+                srow = _session_row(e[if_sess])
                 if not srow or srow[0].get("mode") != "secured":
                     continue
-                ev_rows = db.query(
-                    "SELECT * FROM integrity_failures"
-                    f" WHERE {if_sess}=? ORDER BY id DESC LIMIT 10",
-                    (r["session"],))
+                node_id = e.get(if_node) if if_node else None
+                if node_id is None:
+                    node_id = srow[0].get("node_id")
+                by_node.setdefault(node_id, []).append((e, srow[0]))
+            for node_id, contrib in by_node.items():
+                if len(contrib) < 5:
+                    continue
+                # Most recent contributing session supplies the
+                # flag's mode marker.
+                mode_marker = contrib[-1][1].get("mode")
                 hist: dict = {}
-                for e in db.query(
-                        "SELECT reason FROM integrity_failures"
-                        f" WHERE {if_sess}=? AND {if_t} > ?",
-                        (r["session"], now - 300)):
+                for e, _s in contrib:
                     hist[e["reason"]] = hist.get(e["reason"], 0) + 1
                 hist_txt = ", ".join(
                     f"{k}x{v}" for k, v in sorted(hist.items()))
-                ev = ([{"rule_detail": "S13", "mode": "secured",
-                        "mode_at_raise": "secured",
-                        "reason_histogram": hist}] + srow + ev_rows)
+                ev_rows = [e for e, _s in reversed(contrib)][:10]
+                ev = ([{"rule_detail": "S13", "mode": mode_marker,
+                        "mode_at_raise": mode_marker,
+                        "reason_histogram": hist}] + ev_rows)
                 raise_flag(
-                    "S13", r["session"], r["node_id"], "high",
-                    f"S13: {r['n']} integrity failures in 300s in"
-                    f" secured session {r['session']} ({hist_txt})"
+                    "S13", None, node_id, "high",
+                    f"S13: {len(contrib)} integrity failures in 300s"
+                    f" from node {node_id} across its sessions"
+                    f" ({hist_txt})"
                     " — possible tampering/probing", ev)
 
     db.check_run(len(RULES), len(raised))
