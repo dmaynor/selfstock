@@ -24,9 +24,11 @@ from collections import deque
 
 from . import DEFAULT_MONITOR_PORT, DEFAULT_PORT, PROTOCOL_VERSION
 from .frames import FrameError, decode, encode, make
+from .integrity import (derive_session_key, rekey, tag_frame,
+                        verify_frame, verify_resume_mac)
 from .mce import compensate
 from .db import Database
-from .licensing import LicensingClient
+from .licensing import LicensingClient, key_fingerprint
 
 LEASE_S = 90            # documented session lease
 GRACE_S = 300           # resume grace (duration intentionally undocumented)
@@ -38,6 +40,7 @@ ERR = {
     1001: "MALFORMED_FRAME", 1002: "UNSUPPORTED_VERSION",
     1003: "AUTH_FAILED", 1004: "NOT_AUTHENTICATED",
     1005: "SEQ_OUT_OF_ORDER", 1006: "UNKNOWN_CHANNEL",
+    1007: "INTEGRITY_CHECK_FAILED",
     2001: "UNKNOWN_COMMAND", 2002: "INVALID_PARAM",
     2003: "THROTTLED", 3001: "SESSION_EXPIRED", 3002: "RESUME_FAILED",
     # Undocumented codes: emitted and recorded, but intentionally
@@ -65,8 +68,29 @@ class Session:
         self.detached_at: float | None = None
         self.lock = threading.Lock()
         self.send_lock = threading.Lock()
+        # Mode state, pinned at AUTH success (None pre-auth). The
+        # session key is held in memory only, never persisted.
+        self.mode: str | None = None
+        self.mode_source: str | None = None
+        self.secured_capable: bool | None = None
+        self.key_fp: str | None = None
+        self.features_snapshot: frozenset = frozenset()
+        self.mode_decided_at: float | None = None
+        self.integrity_failures = 0
+        self.session_key: bytes | None = None
+        self.destroy_on_close = False
+        # Outcome of the integrity step for the frame being handled,
+        # read back by _handle to complete the messages DB row.
+        self._integrity_status: str | None = None
 
     def send(self, frame: dict) -> None:
+        # Send choke point: in a secured session every outbound
+        # post-AUTH frame — responses, ERROR, WELCOME, per-recipient
+        # DELIVER — is tagged with this session's key. Pre-auth
+        # frames (no mode / no key yet) go out untagged.
+        if self.mode == "secured" and self.session_key is not None \
+                and self.state == "AUTHENTICATED":
+            frame = tag_frame(frame, self.session_key)
         with self.send_lock:
             try:
                 self.conn.sendall(encode(frame))
@@ -106,7 +130,12 @@ class Server:
         self.history: list[dict] = []
         self.events: deque[dict] = deque(maxlen=200)
         self.stats = {"frames": 0, "publishes": 0, "throttled": 0,
-                      "errors": {}, "by_type": {}}
+                      "errors": {}, "by_type": {},
+                      "by_mode": {"secured": 0, "unsecured": 0},
+                      "integrity_failures": 0}
+        # Last (mode, key_fp) pinned per node, for key_change /
+        # mode_change mode_events when a node reconnects.
+        self._node_modes: dict[str, tuple] = {}
         self.lock = threading.Lock()
         self.db = Database(db_path) if db_path else None
         self.licensing = LicensingClient(licensing_url)
@@ -175,14 +204,19 @@ class Server:
         body.update(extra)
         return make("ERROR", body, seq=seq, req_id=req_id)
 
-    def _record(self, sess: Session, frame: dict) -> None:
+    def _record(self, sess: Session, frame: dict):
+        """Record a received frame; returns the messages row id (or
+        None without a DB) so _handle can fill in the frame's final
+        integrity_status once dispatch has decided it."""
         with self.lock:
             self.stats["frames"] += 1
             t = frame["type"]
             self.stats["by_type"][t] = self.stats["by_type"].get(t, 0) + 1
             sess.last_seen = time.time()
         if self.db:
-            self.db.message(sess.id, "in", frame["type"], frame["req_id"])
+            return self.db.message(sess.id, "in", frame["type"],
+                                   frame["req_id"], mode=sess.mode)
+        return None
 
     # -- client connections ----------------------------------------------
     def _serve_client(self, conn: socket.socket) -> None:
@@ -204,9 +238,14 @@ class Server:
         except OSError:
             pass
         finally:
-            # Connection loss detaches (resumable), it does not destroy.
+            # Connection loss detaches (resumable), it does not
+            # destroy — unless the session was torn down for repeated
+            # integrity failures, in which case it is already gone.
             with sess.lock:
-                if sess.state == "AUTHENTICATED":
+                if sess.destroy_on_close:
+                    with self.lock:
+                        self.sessions.pop(sess.id, None)
+                elif sess.state == "AUTHENTICATED":
                     sess.detached_at = time.time()
                     if self.db:
                         self.db.session_upsert(sess.id, sess.node_id,
@@ -227,15 +266,23 @@ class Server:
         except FrameError as exc:
             sess.send(self._error(sess, 1001, None, 0, detail=str(exc)))
             return
-        self._record(sess, frame)
+        msg_id = self._record(sess, frame)
         req_id, seq, body = frame["req_id"], frame["seq"], frame["body"]
+        sess._integrity_status = None
 
         # Idempotent retry: a repeated req_id returns the cached
-        # response and the effect is NOT applied twice.
+        # response and the effect is NOT applied twice. The dedup
+        # short-circuit runs BEFORE integrity verification (a
+        # verbatim retry carries the old seq and its original tag);
+        # Session.send re-tags the cached response for secured
+        # sessions, so the replay is still tagged on the wire.
         if req_id and req_id in sess.dedup:
             if self.db:
                 self.db.message(sess.id, "in", frame["type"], req_id,
-                                duplicate=True)
+                                duplicate=True, mode=sess.mode,
+                                integrity_status="duplicate_cached")
+                self.db.update_message_integrity(
+                    msg_id, "duplicate_cached", mode=sess.mode)
             cached = dict(sess.dedup[req_id])
             cached_body = dict(cached["body"])
             cached_body["duplicate"] = True
@@ -244,9 +291,41 @@ class Server:
             return
 
         resp = self._dispatch(sess, frame)
+        if self.db and sess._integrity_status:
+            self.db.update_message_integrity(
+                msg_id, sess._integrity_status, mode=sess.mode)
         if req_id and resp["type"] != "ERROR":
             sess.dedup[req_id] = resp
         sess.send(resp)
+        if sess.destroy_on_close:
+            self._destroy_session(sess)
+        elif resp["type"] == "BYEACK":
+            # Session closed: the key is destroyed with it (the
+            # BYEACK above was still tagged at send time).
+            sess.session_key = None
+
+    def _destroy_session(self, sess: Session) -> None:
+        """Tear a session down (integrity teardown): destroyed, not
+        detached; its resume token is invalidated so a later RESUME
+        fails 3002 like any unknown session."""
+        sess.resume_token = ""
+        sess.session_key = None
+        sess.state = "CLOSED"
+        with self.lock:
+            self.sessions.pop(sess.id, None)
+        if self.db:
+            self.db.session_upsert(sess.id, sess.node_id, "CLOSED")
+        self._event("integrity_teardown", session=sess.id,
+                    node=sess.node_id)
+        self._event("session_destroyed", session=sess.id)
+        try:
+            sess.conn.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        try:
+            sess.conn.close()
+        except OSError:
+            pass
 
     def _dispatch(self, sess: Session, frame: dict) -> dict:
         t, seq, req_id, body = (frame["type"], frame["seq"],
@@ -278,15 +357,56 @@ class Server:
             if body.get("response") != expect:
                 return self._error(sess, 1003, req_id, seq)
             sess.state = "AUTHENTICATED"
+            # Pin the session mode from the licensing validation
+            # snapshot taken at this moment. Mode never changes
+            # mid-session; a feature change takes effect at the
+            # next session (per-command gating stays live below).
+            (sess.mode, sess.mode_source, feats,
+             sess.secured_capable) = self.licensing.mode_for(
+                 sess.license_key, sess.node_id or "")
+            sess.features_snapshot = frozenset(feats)
+            sess.key_fp = key_fingerprint(sess.license_key)
+            sess.mode_decided_at = time.time()
+            sess.integrity_failures = 0
+            sess.session_key = derive_session_key(
+                self.secret, sess.nonce, sess.node_id, sess.id) \
+                if sess.mode == "secured" else None
+            with self.lock:
+                self.stats["by_mode"][sess.mode] = \
+                    self.stats["by_mode"].get(sess.mode, 0) + 1
+                prev = self._node_modes.get(sess.node_id)
+                self._node_modes[sess.node_id] = (sess.mode, sess.key_fp)
             if self.db:
-                self.db.session_upsert(sess.id, sess.node_id,
-                                       "AUTHENTICATED")
+                self.db.session_upsert(
+                    sess.id, sess.node_id, "AUTHENTICATED",
+                    mode=sess.mode, mode_source=sess.mode_source,
+                    secured_capable=sess.secured_capable,
+                    key_fp=sess.key_fp,
+                    features_snapshot=sorted(sess.features_snapshot),
+                    mode_decided_at=sess.mode_decided_at,
+                    integrity_failures=0)
+                self.db.mode_event(sess.id, sess.node_id, "session_mode",
+                                   None, sess.mode,
+                                   detail=f"source={sess.mode_source}")
+                if prev and prev[1] and sess.key_fp \
+                        and prev[1] != sess.key_fp:
+                    self.db.mode_event(sess.id, sess.node_id,
+                                       "key_change", prev[1], sess.key_fp,
+                                       detail="key changed for node")
+                if prev and prev[0] != sess.mode:
+                    self.db.mode_event(sess.id, sess.node_id,
+                                       "mode_change", prev[0], sess.mode,
+                                       detail="mode changed for node")
             sess.expected_seq = 1
             self._event("auth", session=sess.id, node=sess.node_id)
             return make("WELCOME", {"session": sess.id,
                                     "resume_token": sess.resume_token,
                                     "lease_s": LEASE_S,
-                                    "server_version": "lantern-1.0.0"},
+                                    "server_version": "lantern-1.0.0",
+                                    "mode": sess.mode,
+                                    "mode_source": sess.mode_source,
+                                    "features": sorted(
+                                        sess.features_snapshot)},
                         seq=0, req_id=req_id)
 
         if t == "RESUME":
@@ -294,6 +414,19 @@ class Server:
 
         if sess.state != "AUTHENTICATED":
             return self._error(sess, 1004, req_id, seq)
+
+        # Integrity check (secured sessions only), after the
+        # AUTH-state check and BEFORE the sequence check: a failed
+        # check consumes no sequence number, writes no dedup entry
+        # and applies no effect. Unsecured sessions skip the layer
+        # entirely — a stray mac field is ignored, never verified.
+        if sess.mode == "secured":
+            outcome = verify_frame(frame, sess.session_key)
+            sess._integrity_status = outcome
+            if outcome != "verified":
+                return self._integrity_failure(sess, frame, outcome)
+        else:
+            sess._integrity_status = "skipped_unsecured"
 
         # Authenticated traffic: sequence numbers must advance by 1.
         if seq != sess.expected_seq:
@@ -319,6 +452,31 @@ class Server:
             return self._error(sess, 2001, req_id, seq)
         return handler(sess, frame)
 
+    def _integrity_failure(self, sess: Session, frame: dict,
+                           reason: str) -> dict:
+        """Reject a secured frame whose tag is missing or invalid
+        (1007). Failures 1-2 reject the frame only; the 3rd tears
+        the session down (destroyed by _handle after the ERROR is
+        sent — the teardown threshold itself is not published)."""
+        sess.integrity_failures += 1
+        with self.lock:
+            self.stats["integrity_failures"] += 1
+        detail = (f"mode=secured reason={reason} type={frame['type']} "
+                  f"seq={frame['seq']}")
+        if self.db:
+            self.db.integrity_failure(sess.id, sess.node_id,
+                                      frame["type"], frame["seq"],
+                                      reason, detail=detail)
+            self.db.session_integrity_failure(sess.id,
+                                              sess.integrity_failures)
+        self._event("integrity_failure", session=sess.id,
+                    node=sess.node_id)
+        if sess.integrity_failures >= 3:
+            sess.destroy_on_close = True
+            detail += "; session terminated"
+        return self._error(sess, 1007, frame["req_id"], frame["seq"],
+                           detail=detail)
+
     def _resume(self, sess: Session, frame: dict) -> dict:
         body, req_id = frame["body"], frame["req_id"]
         with self.lock:
@@ -332,14 +490,44 @@ class Server:
                 or old.detached_at is None
                 or time.time() - old.detached_at > GRACE_S):
             return self._error(sess, 3002, req_id, 0)
+        # Secured resume additionally requires proof of session-key
+        # possession: a captured resume token alone is not enough.
+        # Failure is 3002, without saying which sub-check failed.
+        if old.mode == "secured" and not verify_resume_mac(
+                old.session_key, old.id, old.resume_token,
+                body.get("resume_mac")):
+            return self._error(sess, 3002, req_id, 0)
         # Reattach: this connection's session object adopts the old
-        # session's identity and state.
+        # session's identity and state — including license_key and
+        # the pinned mode fields (previously not copied: a latent
+        # bug that made post-resume feature gating run with the new
+        # connection's key, usually None).
+        rotated_token = None
         with self.lock:
             self.sessions.pop(old.id, None)
             sess.id = old.id
             sess.node_id = old.node_id
             sess.state = "AUTHENTICATED"
-            sess.resume_token = old.resume_token
+            sess.license_key = old.license_key
+            sess.mode = old.mode
+            sess.mode_source = old.mode_source
+            sess.secured_capable = old.secured_capable
+            sess.key_fp = old.key_fp
+            sess.features_snapshot = old.features_snapshot
+            sess.mode_decided_at = old.mode_decided_at
+            sess.integrity_failures = old.integrity_failures
+            sess.publish_times = old.publish_times
+            if old.mode == "secured":
+                # Rotate token and session key: the new token
+                # arrives in the WELCOME, which Session.send tags
+                # with the NEW key; the old token/key are gone.
+                rotated_token = secrets.token_hex(8)
+                sess.resume_token = rotated_token
+                sess.session_key = rekey(old.session_key, old.id,
+                                         rotated_token)
+            else:
+                sess.resume_token = old.resume_token
+                sess.session_key = None
             sess.expected_seq = old.expected_seq
             sess.subscriptions = old.subscriptions
             sess.config = old.config
@@ -347,11 +535,27 @@ class Server:
             sess.detached_at = None
             sess.last_seen = time.time()
             self.sessions[sess.id] = sess
+        if self.db:
+            self.db.session_upsert(sess.id, sess.node_id,
+                                   "AUTHENTICATED")
+            self.db.mode_event(sess.id, sess.node_id, "resume_mode",
+                               old.mode, sess.mode,
+                               detail=f"source=resume "
+                                      f"original_source={old.mode_source}")
+            if rotated_token is not None:
+                self.db.mode_event(sess.id, sess.node_id, "key_change",
+                                   "session-key", "session-key-rotated",
+                                   detail="secured resume rekey")
         self._event("resume", session=sess.id, node=sess.node_id)
-        return make("WELCOME", {"session": old.id, "resumed": True,
-                                "lease_s": LEASE_S,
-                                "next_seq": old.expected_seq},
-                    seq=0, req_id=req_id)
+        welcome = {"session": old.id, "resumed": True,
+                   "lease_s": LEASE_S,
+                   "next_seq": old.expected_seq,
+                   "mode": sess.mode,
+                   "mode_source": sess.mode_source,
+                   "features": sorted(sess.features_snapshot)}
+        if rotated_token is not None:
+            welcome["resume_token"] = rotated_token
+        return make("WELCOME", welcome, seq=0, req_id=req_id)
 
     # -- commands ---------------------------------------------------------
     def _cmd_ping(self, sess, frame):
@@ -455,7 +659,8 @@ class Server:
         return make("SNAPSHOTACK", {
             "node_id": sess.node_id, "config": sess.config,
             "subscriptions": sorted(sess.subscriptions),
-            "next_seq": sess.expected_seq},
+            "next_seq": sess.expected_seq,
+            "mode": sess.mode, "mode_source": sess.mode_source},
             seq=frame["seq"], req_id=frame["req_id"])
 
     def _cmd_bye(self, sess, frame):
@@ -501,12 +706,23 @@ class Server:
         name = cmd.get("cmd")
         if name == "STATS":
             with self.lock:
+                by_mode = {"secured": 0, "unsecured": 0, "pre_auth": 0}
+                for s in self.sessions.values():
+                    by_mode[s.mode or "pre_auth"] = \
+                        by_mode.get(s.mode or "pre_auth", 0) + 1
                 return {"stats": dict(self.stats),
                         "sessions_active": sum(
                             1 for s in self.sessions.values()
                             if s.detached_at is None),
                         "sessions_total": len(self.sessions),
-                        "history_records": len(self.history)}
+                        "history_records": len(self.history),
+                        "sessions_by_mode": by_mode,
+                        "integrity_failures_total":
+                            self.stats.get("integrity_failures", 0),
+                        "sessions_secured_total":
+                            self.stats.get("by_mode", {}).get("secured", 0),
+                        "sessions_unsecured_total":
+                            self.stats.get("by_mode", {}).get("unsecured", 0)}
         if name == "SESSIONS":
             with self.lock:
                 return {"sessions": [
@@ -515,12 +731,44 @@ class Server:
                      "detached": s.detached_at is not None,
                      "subscriptions": sorted(s.subscriptions),
                      "next_seq": s.expected_seq,
+                     "mode": s.mode, "mode_source": s.mode_source,
+                     "secured_capable": s.secured_capable,
+                     "key_fp": s.key_fp,
+                     "features_snapshot": sorted(s.features_snapshot),
+                     "integrity_failures": s.integrity_failures,
                      "idle_s": round(time.time() - s.last_seen, 1)}
                     for s in self.sessions.values()]}
         if name == "TAIL":
             n = int(cmd.get("n", 20))
             return {"events": list(self.events)[-n:]}
         return {"error": f"unknown monitor command: {name}"}
+
+    # -- control-site state ------------------------------------------------
+    def state_snapshot(self) -> dict:
+        """State for the server control site's /api/state: per-session
+        mode + mode_source + masked key fingerprint (the raw key is
+        never exposed), plus live mode counts. Mode is observe-only
+        here — there is deliberately no control that sets it."""
+        with self.lock:
+            sessions = [
+                {"session": s.id, "node_id": s.node_id,
+                 "state": s.state,
+                 "detached": s.detached_at is not None,
+                 "config": s.config,
+                 "subscriptions": sorted(s.subscriptions),
+                 "next_seq": s.expected_seq,
+                 "mode": s.mode, "mode_source": s.mode_source,
+                 "secured_capable": s.secured_capable,
+                 "key_fp": s.key_fp,
+                 "integrity_failures": s.integrity_failures}
+                for s in self.sessions.values()]
+            stats = dict(self.stats)
+            by_mode = {"secured": 0, "unsecured": 0, "pre_auth": 0}
+            for s in self.sessions.values():
+                by_mode[s.mode or "pre_auth"] += 1
+        return {"stats": stats, "sessions": sessions,
+                "history_records": len(self.history),
+                "mode_counts": by_mode}
 
 
 def main(argv=None) -> None:
