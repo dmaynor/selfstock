@@ -130,18 +130,30 @@ class ScoringAndIsolationTests(unittest.TestCase):
 
 
 class AgentPromptTests(unittest.TestCase):
-    def test_prompt_file_exists_and_carries_the_discipline(self):
-        from selfstock.prompts import load_agent_prompt, prompt_path
-        self.assertIsNotNone(prompt_path())
-        text = load_agent_prompt().lower()
-        for needle in ["research first", "ttp", "decompose", "gap",
-                       "hypothesis", "prediction", "never fill a gap",
-                       "cites the evidence", "failed"]:
+    def test_all_condition_prompts_exist_and_share_the_spine(self):
+        from selfstock.prompts import PROMPT_NAMES, load_prompt, prompt_path
+        self.assertEqual(len(PROMPT_NAMES), 6)
+        for name in PROMPT_NAMES:
+            self.assertIsNotNone(prompt_path(name), name)
+            text = " ".join(load_prompt(name).lower().split())
+            if name == "prompt_selfstock_minimal":
+                # The ablation prompt withholds coaching by design; it
+                # must be much shorter than the full SelfStock prompt.
+                self.assertLess(len(text), len(load_prompt("prompt_selfstock")) // 4)
+                continue
+            for needle in ["decompose", "never invent", "evidence"]:
+                self.assertIn(needle, text, f"{name}: {needle}")
+
+    def test_selfstock_prompt_carries_the_discipline(self):
+        from selfstock.prompts import load_prompt
+        text = load_prompt("prompt_selfstock").lower()
+        for needle in ["research first", "ttp", "gap", "hypothesis",
+                       "prediction", "never invent a value", "cites the evidence", "failed"]:
             self.assertIn(needle, text, needle)
 
     def test_llm_driver_sends_prompt_as_system_message(self):
         from selfstock.drivers import LLMDriver
-        from selfstock.prompts import load_agent_prompt
+        from selfstock.prompts import load_prompt
         seen = {}
 
         def fake_chat(messages):
@@ -158,7 +170,7 @@ class AgentPromptTests(unittest.TestCase):
                                         Path(tmp) / "dom" / "corpus",
                                         HashingEmbedder(), budget=Budget())
             driver.learn(domain.seed_terms, ctx)
-        self.assertIn(load_agent_prompt()[:200], seen["first_system"])
+        self.assertIn(load_prompt("prompt_selfstock")[:200], seen["first_system"])
 
 
 class EndToEndTests(unittest.TestCase):
@@ -184,6 +196,19 @@ class EndToEndTests(unittest.TestCase):
             self.assertIsNotNone(conds["D_self_built"]["learning"])
             self.assertGreater(conds["D_self_built"]["kb_by_kind"]["conclusion"], 0)
             self.assertGreater(conds["D_self_built"]["kb_by_kind"]["experiment"], 0)
+            # F: RAG + task-time experimentation also discovers the holes,
+            # on the spot, with no learning phase.
+            self.assertEqual(
+                conds["F_rag_experiment"]["per_category"]["c_blackbox"]["score"], 1.0)
+            self.assertEqual(
+                conds["F_rag_experiment"]["per_category"]["b_partial"]["score"], 1.0)
+            self.assertGreater(
+                conds["F_rag_experiment"]["task_meter"]["experiment_calls"], 0)
+            # Every condition recorded the prompt it ran under, by hash,
+            # and the main conditions' prompts are all distinct files.
+            shas = {n: conds[n]["prompt_sha256"] for n in
+                    ("A_no_kb", "B_terms_only", "C_handed_rag", "D_self_built", "F_rag_experiment")}
+            self.assertEqual(len(set(shas.values())), 5)
 
 
 if __name__ == "__main__":

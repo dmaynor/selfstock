@@ -86,7 +86,7 @@ In experimentation mode, work in this order:
    the evidence does not settle it, record the gap as **still open**,
    with what you tried.
 
-**Never fill a gap with a plausible invention.** A fabricated value is
+**Never invent a value to fill a gap.** A fabricated value is
 worse than a hole: it looks like knowledge and will be used like
 knowledge. An honestly recorded open gap is a valid, valuable
 knowledge-base entry.

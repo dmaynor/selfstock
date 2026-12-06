@@ -74,10 +74,16 @@ selfstock experiment ./run          # add --seed N to regenerate the domain
 cat ./run/RESULTS.md
 ```
 
-Four conditions, same domain/questions/driver/retrieval depth:
-**A** no-KB control · **B** terms-only · **C** handed KB (strong RAG:
-full corpus, paragraph-aligned chunking) · **D** self-built KB
-(budgeted learning; its learning spend is metered and counted).
+Six conditions, same domain/questions/driver/retrieval depth — and
+**prompt parity**: every condition runs under its own system prompt,
+written to best-practice standard *for that method* (`prompts/`,
+DESIGN.md §8); each condition's prompt is recorded by sha256 in the
+results. **A** no-KB control · **B** terms-only · **C** handed KB
+(strong RAG: full corpus, paragraph-aligned chunking) · **D**
+self-built KB (budgeted learning; its learning spend is metered and
+counted) · **D-min** D's machinery under a minimal prompt (ablation) ·
+**F** RAG + task-time experimentation — C's KB, plus probing the
+simulator on the spot when retrieval fails; no learning phase.
 
 Credential-free smoke run (scripted driver, hashing embeddings,
 seed 1234; reproduced identically in structure on seed 777):
@@ -88,10 +94,15 @@ seed 1234; reproduced identically in structure on seed 777):
 | B terms-only | 0/39 | 0/26 | 0/8 | 0/5 | 0 |
 | C handed RAG | 26/39 | 26/26 | 0/8 | 0/5 | 17 |
 | D self-built | 39/39 | 26/26 | 8/8 | 5/5 | 71 (17 source, 27 experiment, 27 conclusion) |
+| D-minimal | 39/39 | 26/26 | 8/8 | 5/5 | 71 (scripted driver ignores prompts; the ablation bites with a real model) |
+| F RAG+experiment | 39/39 | 26/26 | 8/8 | 5/5 | 43 (17 handed + 13 experiment + 13 conclusion, grown at task time) |
 
 D's learning cost for that run: 30 searches + 27 experiments, ~3 s.
-Task-phase retrieval context: ~16.6k approx. tokens for D vs ~34.7k
-for C across the 39 questions (conclusions are compact).
+F pays no learning cost but spends 13 task-time experiments and
+~36.8k approx. retrieval tokens at task time, vs D's ~16.6k and C's
+~34.7k. So even in the smoke run the interesting contest is D vs F:
+same score, different *when* the cost is paid — before the task, or
+during it.
 
 Read these numbers the way DESIGN.md §7 pre-registers them: they show
 the *pipeline* doing what it was designed to do under a scripted
@@ -128,10 +139,12 @@ src/selfstock/
   experiment.py   the 4-condition comparison experiment
   cli.py          generate / learn / ask / experiment
 DESIGN.md         the method, the holes taxonomy, pre-registered readings
-prompts/agent_system.md   the agent's operating instructions — an epistemic
-                          discipline (research first, TTP discovery, decompose,
-                          gap finding, experimentation mode), loaded by both
-                          phases; its sha256 is recorded in every run's results
+prompts/                  one system prompt per condition, all written to
+                          best-practice standard for their method (prompt
+                          parity, DESIGN.md §8): prompt_none, prompt_terms,
+                          prompt_rag, prompt_rag_experiment, prompt_selfstock,
+                          prompt_selfstock_minimal — each recorded by sha256
+                          in the results of the condition that ran under it
 ```
 
 ## License

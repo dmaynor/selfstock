@@ -165,6 +165,17 @@ Conditions (same domain, questions, driver, task-time retrieval depth):
   stated budget (80 searches, 40 experiments, 500 entries), then
   tasked on its own KB. **D's learning spend counts against D** and is
   reported alongside its score.
+* **D-min. Self-built, minimal prompt** — D's machinery under a
+  minimal prompt (§8): the prompt ablation.
+* **F. RAG + task-time experimentation** *(added as an amendment
+  before any real-model run)* — C's handed KB plus the right to probe
+  the simulator at task time when retrieval fails, storing the
+  evidence and a cited conclusion, then re-answering. No learning
+  phase. F is the strongest natural competitor to D: it can discover
+  hole answers on the spot, so D's remaining edge — if any — is
+  exactly the value of having learned *before* being tasked
+  (amortised cost, coverage chosen in advance). F's task-time
+  experiment spend is metered in its task phase.
 
 The credential-free scripted driver runs the experiment end-to-end to
 prove the pipeline and the scoring. Its numbers measure the pipeline
@@ -193,15 +204,40 @@ experiments, entries, tokens) is reported next to C's zero learning
 cost and both task-phase meters. A D win bought at absurd learning
 cost is H3, not H1.
 
-## 8. The agent system prompt
+## 8. The agent system prompts — and prompt parity
 
-The agent's operating instructions are a first-class artifact of the
-harness: **`prompts/agent_system.md`**, loaded by both the learning
-and task phases (never copied into code), with its sha256 recorded in
-every experiment run's results.
+The agent's operating instructions are first-class artifacts of the
+harness: one file per condition in **`prompts/`**, loaded by the
+runners (never copied into code), with each condition's prompt sha256
+recorded in the experiment results:
 
-The prompt prescribes an *epistemic discipline* — how to know — not a
-task workflow:
+| Condition | Prompt file |
+|---|---|
+| A no-KB | `prompts/prompt_none.md` |
+| B terms-only | `prompts/prompt_terms.md` |
+| C handed RAG | `prompts/prompt_rag.md` |
+| D self-built | `prompts/prompt_selfstock.md` |
+| D-minimal ablation | `prompts/prompt_selfstock_minimal.md` |
+| F RAG + task-time experimentation | `prompts/prompt_rag_experiment.md` |
+
+**Prompt-parity note.** A comparison of methods is only as honest as
+its weakest prompt. Each prompt above was written to maximise *its*
+method's strength, with the same authorial effort as the SelfStock
+prompt: the unaided prompt coaches first-principles reasoning and
+honest unknowns; the terms prompt coaches genuine term-driven
+inference (operational definitions, expectations, testing them); the
+RAG prompt is best practice as a good retrieval engineer would ship
+it (retrieve before answering, query reformulation and decomposition,
+iterative retrieval with coverage checks, conflict handling, citation
+discipline, abstention on corpus silence). The prompts differ **only
+in what the method itself dictates** — knowledge source, available
+tools, phase structure — not in care, specificity, or the reasoning
+discipline demanded. Where the method allows, all share one spine:
+decompose the task, reason from evidence, cite the basis for answers,
+record uncertainty honestly, never invent.
+
+The SelfStock prompt prescribes an *epistemic discipline* — how to
+know — not a task workflow:
 
 1. **Research first** — multiple independent search strategies for any
    important fact; record failed searches, not only successes.

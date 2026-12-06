@@ -120,8 +120,11 @@ class ScriptedDriver:
                 break
 
     # -- task phase ---------------------------------------------------------
-    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None) -> str:
-        """Extractive answering over retrieved text. No retrieval, no answer."""
+    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None,
+               prompt_text: str | None = None) -> str:
+        """Extractive answering over retrieved text. No retrieval, no answer.
+        (The scripted driver is deterministic and does not read the prompt;
+        the prompt is recorded in results and governs the LLM driver.)"""
         if not retrieved:
             return "unknown"
         joined = "\n".join(retrieved)
@@ -203,13 +206,15 @@ only what you store. Searches, experiments, and storage are metered."""
 class LLMDriver:
     name = "llm"
 
-    def __init__(self, chat_fn=None, model: str = "gpt-4o-mini", max_steps: int = 120):
+    def __init__(self, chat_fn=None, model: str = "gpt-4o-mini", max_steps: int = 120,
+                 learn_prompt: str = "prompt_selfstock"):
         self.chat = chat_fn or _openai_chat_fn(model)
         self.max_steps = max_steps
+        self.learn_prompt = learn_prompt
 
     def learn(self, seed_terms: list[str], ctx: LearningContext) -> None:
-        from .prompts import load_agent_prompt
-        system = load_agent_prompt() + "\n\n---\n\n" + _TOOL_PROTOCOL
+        from .prompts import load_prompt
+        system = load_prompt(self.learn_prompt) + "\n\n---\n\n" + _TOOL_PROTOCOL
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": "Seed terms:\n" + "\n".join(f"- {t}" for t in seed_terms)
@@ -260,13 +265,15 @@ class LLMDriver:
                 obs = f"action rejected: {exc}"
             messages.append({"role": "user", "content": obs})
 
-    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None) -> str:
+    def answer(self, question: str, retrieved: list[str], seed_terms_text: str | None,
+               prompt_text: str | None = None) -> str:
         context = "\n\n".join(retrieved) if retrieved else "(no knowledge available)"
         if seed_terms_text:
             context = f"Seed terms for the area:\n{seed_terms_text}\n\n{context}"
         from .prompts import load_agent_prompt
+        system = prompt_text or load_agent_prompt()
         messages = [
-            {"role": "system", "content": load_agent_prompt()
+            {"role": "system", "content": system
              + "\n\n---\n\nTask phase: answer the question from the knowledge provided. "
              "If the knowledge does not contain the answer, reply exactly: unknown"},
             {"role": "user", "content": f"Knowledge:\n{context}\n\nQuestion: {question}"},
