@@ -18,10 +18,13 @@ PAGE = """<!DOCTYPE html>
 <title>{title}</title>
 <style>
 :root {{ --bg:#ffffff; --fg:#1a1d21; --mut:#5b6470; --card:#f2f4f7;
-        --line:#d7dce2; --acc:#0b5fff; --bad:#c22727; --ok:#137a3f; }}
+        --line:#d7dce2; --acc:#0b5fff; --bad:#c22727; --ok:#137a3f;
+        --mode-sec:#137a3f; --mode-unsec:#8a5a00;
+        --mode-sec-bg:#e3f2e8; --mode-unsec-bg:#fdf3d7; }}
 html[data-theme="dark"] {{ --bg:#121519; --fg:#e8ebef; --mut:#9aa4b0;
         --card:#1b2027; --line:#30363f; --acc:#6ea8ff; --bad:#ff7a72;
-        --ok:#4cc38a; }}
+        --ok:#4cc38a; --mode-sec:#4cc38a; --mode-unsec:#e3b341;
+        --mode-sec-bg:#173325; --mode-unsec-bg:#38300f; }}
 body {{ background:var(--bg); color:var(--fg); margin:0;
        font:14px/1.5 system-ui, sans-serif; }}
 header {{ display:flex; justify-content:space-between; align-items:center;
@@ -37,6 +40,18 @@ pre {{ white-space:pre-wrap; word-break:break-word; }}
 .flag {{ border-left:4px solid var(--bad); }}
 .ok {{ color:var(--ok); }} .bad {{ color:var(--bad); }}
 .mut {{ color:var(--mut); }}
+.mode-badge {{ display:inline-block; padding:1px 8px; border-radius:10px;
+  font-weight:600; font-size:12px; letter-spacing:.02em; white-space:nowrap; }}
+.mode-secured {{ color:var(--mode-sec); background:var(--mode-sec-bg);
+  border:1.5px solid var(--mode-sec); }}
+.mode-unsecured {{ color:var(--mode-unsec); background:var(--mode-unsec-bg);
+  border:1.5px dashed var(--mode-unsec); }}
+.mode-demo, .mode-unknown {{ color:var(--mut); background:transparent;
+  border:1.5px dotted var(--line); }}
+.mode-banner {{ border-radius:8px; padding:12px; margin:12px 0;
+  font-size:15px; }}
+.mode-banner .mode-line {{ font-size:13px; font-weight:400; }}
+.mode-error {{ border-left:4px solid var(--bad); }}
 </style></head><body>
 <header><strong>{title}</strong>
 <button class="ghost" id="themeBtn" onclick="toggleTheme()">&#9684; theme</button>
@@ -51,8 +66,66 @@ function toggleTheme(){{ applyTheme(
   applyTheme(saved || (window.matchMedia &&
     window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark" : "light")); }})();
+/* Mode vocabulary shared by every control site: SECURED / UNSECURED /
+   DEMO MODE, always word + glyph + colour + border style — never
+   colour alone. Copy uses integrity/authentication language (what
+   secured mode actually provides); secured is never "encrypted". */
+const MODE_META = {{
+  secured:   {{cls:'mode-secured',   badge:'🔒 SECURED',
+               aria:'Mode: Secured'}},
+  unsecured: {{cls:'mode-unsecured', badge:'🔓 UNSECURED',
+               aria:'Mode: Unsecured'}},
+  demo:      {{cls:'mode-demo',      badge:'◐ DEMO MODE',
+               aria:'Mode: Demo'}},
+  unknown:   {{cls:'mode-unknown',   badge:'? MODE NOT KNOWN',
+               aria:'Mode: not known'}}}};
+function modeMeta(mode){{ return MODE_META[mode] || MODE_META.unknown; }}
+function modeBadge(mode){{ const m = modeMeta(mode);
+  return '<span class="mode-badge ' + m.cls + '" aria-label="' + m.aria +
+    '">' + m.badge + '</span>'; }}
+function modeBanner(mode, provenance){{ const m = modeMeta(mode);
+  let line;
+  if (mode === 'secured') line = 'This session is protected: every ' +
+    'message is integrity-checked and the peer is continuously ' +
+    'authenticated \u2014 tampering, forgery and replay are detected. ' +
+    'Messages are not encrypted; anyone who can observe the ' +
+    'connection can read them.';
+  else if (mode === 'unsecured') line = 'This session has no ' +
+    'integrity layer: messages carry no integrity tag, so tampering ' +
+    'or forgery would not be detected. Use this mode only where ' +
+    'that is intended.';
+  else if (mode === 'demo') line = 'No licensing service is in use, ' +
+    'so no key was validated and no integrity layer is in place. ' +
+    'This is not Secured Mode.';
+  else line = 'Connect with a license key and this panel will show ' +
+    'the mode the key gives this session.';
+  let h = '<div class="card mode-banner ' + m.cls + '" role="status" ' +
+    'aria-live="polite"><b>' + m.badge + (mode === 'secured' ||
+    mode === 'unsecured' ? ' MODE' : '') + '</b>' +
+    '<div class="mode-line">' + line + '</div>';
+  if (provenance) h += '<div class="mode-line mut">' + provenance +
+    '</div>';
+  return h + '</div>'; }}
+function preserveForm(fn){{ const v = {{}}, ae = document.activeElement;
+  document.querySelectorAll('#app input, #app select').forEach(el => {{
+    if (el.id) v[el.id] = el.type === 'checkbox' ? el.checked : el.value; }});
+  const fid = ae && ae.id; fn();
+  document.querySelectorAll('#app input, #app select').forEach(el => {{
+    if (el.id in v) {{ if (el.type === 'checkbox') el.checked = v[el.id];
+                      else el.value = v[el.id]; }} }});
+  if (fid) {{ const el = document.getElementById(fid);
+    if (el) el.focus({{preventScroll:true}}); }} }}
 {script}
 </script></body></html>"""
+
+
+def mask_key(key):
+    """Masked form of a license key for display: SSK-••••••AB12
+    (last 4 characters only). Full keys are never rendered by any
+    control site other than the licensing site that issued them."""
+    if not key:
+        return None
+    return "SSK-••••••" + key[-4:] if len(key) > 4 else "SSK-••••••"
 
 
 def serve(port: int, title: str, script: str, api) -> ThreadingHTTPServer:
@@ -108,7 +181,7 @@ async function load(){ const r = await fetch('/api/state');
     '\\')">terminate session</button>'; }
   h += '</div><div class="card"><b>Actions</b>' +
     '<button onclick="act(\\'clear_history\\')">clear history</button></div>';
-  document.getElementById('app').innerHTML = h; }
+  preserveForm(() => { document.getElementById('app').innerHTML = h; }); }
 async function act(a, session){ await fetch('/api/action', {method:'POST',
   body: JSON.stringify({action:a, session:session})}); load(); }
 load(); setInterval(load, 3000);
