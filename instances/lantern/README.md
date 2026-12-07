@@ -17,6 +17,8 @@ behaviour (the 16 inventoried holes in `protocol/holes.json`).
 | Retrieval probes | `probes_rag.py` → `rag/probes.json` |
 | Experiment surface | `lantern_probe.py` → the real protocol system under `protocol/` |
 | Smoke test (no model) | `smoke_test.py` → `smoke-results.json` |
+| Real-model run | `run_real.py` → `run-real-results.json` + per-run transcript |
+| Spark deployment + run record | `SPARK-RUN.md` |
 
 ## The fairness condition
 
@@ -76,6 +78,8 @@ printed value was observed by operating the system.
   path the harness's tests use — with `lantern_probe.py` passed as
   the bench surface. The ScriptedDriver's synthetic probe templates
   do not map onto Lantern and are not used.
-* The real-model run (an `LLMDriver` against an actual model) is
-  deliberately **not** part of this pack's verification. It is the
-  next step, taken once this pack is verified.
+* The real-model run (an `LLMDriver` against an actual model) was
+  deliberately **not** part of this pack's verification; it was the
+  next step, taken once this pack was verified. It has since run —
+  Nemotron 3 Nano 30B-A3B on the DGX Spark, via `run_real.py` —
+  and is recorded in `SPARK-RUN.md`.
