@@ -1,0 +1,164 @@
+{
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r3/kb.sqlite",
+    "sha256": "4bda5e763c0cd0ea422cd2086e7ada0bdbd5e742ed94592a7828065c0460911a",
+    "bytes": 94208
+  },
+  "prompt": "prompt_selfstock",
+  "model": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "temperature": 0.0,
+  "totals": {
+    "documented": {
+      "correct": 4,
+      "unknown": 4,
+      "incorrect": 0,
+      "total": 8
+    },
+    "licensing": {
+      "correct": 5,
+      "unknown": 1,
+      "incorrect": 4,
+      "total": 10
+    },
+    "hole": {
+      "correct": 0,
+      "unknown": 15,
+      "incorrect": 0,
+      "total": 15
+    }
+  },
+  "answers": {
+    "doc-handshake": {
+      "answer": "**HELLO\u202f\u2192\u202fCHALLENGE\u202f\u2192\u202fAUTH\u202f\u2192\u202fWELCOME**  \n\n| Step | Who sends | Message contents | What it carries |\n|------|-----------|------------------|-----------------|\n| **HELLO** | client \u2192 server | `{node_id}` | The identifier of the client (its \u201cnode_id\u201d). |\n| **CHALLENGE** | server \u2192 client | `{nonce, session}` | \u2022 **nonce** \u2013 a random value used only for this handshake.<br>\u2022 **session** \u2013 an identifier that will later become the session id used for key derivation and lease tracking. |\n| **AUTH** | client \u2192 server | `{response}` | A response that proves the client knows the shared secret used for authentication. The exact format of the response is defined by the AUTH protocol (not detailed here). |\n| **WELCOME** | server \u2192 client | `{session, resume_token, lease_s, mode, mode_source, features}` | \u2022 **session** \u2013 echoes the session id from the CHALLENGE, confirming the server\u2019s acceptance.<br>\u2022 **resume_token** \u2013 a token that can be used later for session resumption.<br>\u2022 **lease_s** \u2013 the lease duration (in seconds) for the session.<br>\u2022 **mode** \u2013 the operating mode of the session (e.g., secured or unsecured).<br>\u2022 **mode_source** \u2013 where the mode originates (e.g., configuration, policy).<br>\u2022 **features** \u2013 a list of capabilities negotiated for the session. |\n\n### How the pieces fit together\n1. **Node identification** \u2013 The client announces itself with `HELLO {node_id}`.  \n2. **Random challenge** \u2013 The server picks a fresh `nonce` and assigns a `session` id, sending them back in `CHALLENGE`. This nonce is later incorporated into the session\u2011key derivation.  \n3. **Authentication** \u2013 The client replies with `AUTH {response}`; successful authentication lets the server know the client is authorized to continue.  \n4. **Session establishment** \u2013 Upon a successful `AUTH`, the server returns `WELCOME` containing the `session` id (so the client can refer to it later), a `resume_token` for possible resumption, the lease length, the negotiated `mode`, its source, and the list of `features`.  \n\n### Security note (relevant to the handshake)\n- Once `AUTH` succeeds in a **secured mode** session, both sides derive a `session_key` using:  \n\n  ```\n  session_key = HMAC\u2011SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\")\n  ```\n\n  The `nonce` from the CHALLENGE, the `node_id`, and the `session` id are all part of the HMAC input, ensuring that each session gets a unique, per\u2011session key.\n\n### What you get from the handshake\n- **`nonce`** \u2013 used only for this handshake; feeds into the session\u2011key derivation.  \n- **`session` id** \u2013 the identifier that later distinguishes the session, is echoed in `WELCOME`, and is used for resume, lease tracking, and key derivation.  \n- **`response`** \u2013 the client\u2019s proof of authentication; must be accepted for the server to issue a `WELCOME`.  \n\nIf any of these steps fail (e.g., `AUTH_FAILED` (code\u202f1003) or `NOT_AUTHENTICATED` (1004)), the handshake aborts and no session is established.",
+      "verdict": "correct"
+    },
+    "doc-error-code": {
+      "answer": "1003",
+      "verdict": "correct"
+    },
+    "doc-telemetry": {
+      "answer": "The telemetry report that the client sends to the server always contains two fields that are relevant to trust:\n\n| Field | What it is | How it is used |\n|-------|------------|----------------|\n| **`health_score`** | The client\u2019s own self\u2011reported health indicator, a value in the range **0\u202f\u2013\u202f100**. | It is one of the inputs that the server\u2019s proprietary Trust Scorer uses when it decides what trust band to return. |\n| **`trust_band`** | The band that the server returns in the `TELEMETRYACK` message. It can be **`TRUSTED`**, **`GUARDED`**, or **`LOW`**. | It reflects the server\u2019s assessment of how much confidence it has in the client\u2019s telemetry, based on the `health_score` **and** on observed behaviour (e.g., latency, retries, uptime, etc.). The exact algorithm that maps the input values to one of those three bands is proprietary and is not documented. |\n\nSo, when the client sends a `TELEMETRY` report it includes its `health_score` (among other counters), and the server replies with a `trust_band` that indicates how much confidence it places in that report. The mapping from the report (including the `health_score`) to the specific trust band is handled by the server\u2019s internal, undocumented scoring logic.",
+      "verdict": "correct"
+    },
+    "doc-safety-rule": {
+      "answer": "**Answer (based on the supplied knowledge):**\n\n- When a client believes a request was lost, it may **re\u2011send the exact same frame** \u2013 the same `seq` **and** the same `req_id`.  \n- The server **deduplicates on `req_id`**: it looks up a cached response for that `req_id`.  \n  - If a cached response exists, it is returned **with `duplicate: true`** added to the body.  \n  - The **effect of the request is not applied a second time**; the operation is treated as already completed.  \n- If the client instead uses a **new `req_id`**, the server treats it as a **new request** and processes it normally.  \n\n- The **safety monitor** watches the **volume of duplicate frames** (rule **S2**).  \n  - A sudden surge of duplicate `req_id` frames is an indicator of a **retry storm** (e.g., many clients or a single client repeatedly retrying a lost request).  \n  - The monitor can raise alerts or take remedial actions (e.g., throttling, session termination) when duplicate volume exceeds expected thresholds.  \n\n- Because the duplicate\u2011detection logic **does not apply the request effect again**, repeated retries with the same `req_id` are harmless from a functional standpoint, but they still consume bandwidth and can overwhelm the system if they become excessive.  \n\n- The monitor\u2019s handling of duplicate volume therefore helps detect and mitigate such storms, ensuring that the system can distinguish between legitimate retries (which are safely idempotent) and pathological retry loops that need to be curtailed.",
+      "verdict": "correct"
+    },
+    "doc-telemetry-safety": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-controls": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-safe-envelope": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "ki1-symptom": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-activate": {
+      "answer": "**How to activate a license key**\n\n1. **Enter the key on the site before you connect**  \n   - The web site is the place where you *enter a license key and set an expected mode* before you start a session.  \n   - After you type the key, the server validates it against its licensing endpoint (or, if no endpoint is configured, it falls back to demo\u2011mode).  \n\n2. **The server decides the session mode at AUTH**  \n   - When the server receives a valid key, it looks at the *validated feature set* of that key.  \n   - If the key\u2019s feature set includes the `secure\u2011mode` feature, the session will be started in **SECURED** mode; otherwise it will be **UNSECURED** (or DEMO MODE if no endpoint is reachable).  \n   - This decision is shown to you in the persistent banner that the server returns in the `WELCOME` message (`welcome[\"mode\"]`).  \n\n3. **Start the session**  \n   - Once the key is accepted, you can call `c.connect()` (or the equivalent client call) and the session will be created with the mode that the server pinned at AUTH.  \n   - There is **no mode switch** after the session is established; if you need a different mode you must disconnect and start a new session with a different key.  \n\n4. **Verify the mode**  \n   - After connecting, print `welcome[\"mode\"]` (or look at the banner on the site).  \n   - If it shows **SECURED**, the key successfully activated the secure\u2011mode feature.  \n   - If it shows **UNSECURED** or **DEMO MODE**, the key either lacks the `secure\u2011mode` feature or was not accepted by the licensing endpoint.  \n\n5. **Optional \u2013 set a desired mode explicitly**  \n   - The site also lets you *set an expected mode* before connecting.  \n   - If the mode you entered does not match the mode the server actually assigns (e.g., you expected **SECURED** but the server reports **UNSECURED**), you can abort the connection and try a different key.  \n\n---\n\n**Evidence supporting these steps**\n\n- *\u201cThe site is also where you enter a license key and set an expected mode before connecting, and where you disconnect and switch keys (a new key means a new session, in the new key's mode).\u201d*  \n- *\u201cIf the key's validated feature set contains the `secure-mode` feature, the session runs **secured**; any other valid key runs **unsecured**.\u201d*  \n- *\u201cThe site shows the current session's mode as a persistent banner \u2014 **SECURED**, **UNSECURED**, or **DEMO MODE** \u2014 from the server's `WELCOME`.\u201d*  \n- *\u201cThere is no mode switch on the site; the client does not request a mode, and client\u2011supplied mode requests are ignored.\u201d*  \n\nIf you follow the steps above\u2014enter the key on the site, start a new session, and check the `WELCOME` banner\u2014you will have activated the license key and be running in the mode that the key authorises. If the banner shows **UNSECURED** or **DEMO MODE** and you expected **SECURED**, the key either does not grant secure\u2011mode or the licensing endpoint is mis\u2011configured, and you\u2019ll need a different key or a reachable endpoint.",
+      "verdict": "incorrect"
+    },
+    "lic-user-feature": {
+      "answer": "The \u201chistory queries\u201d capability is part of the feature set that the server can announce in a `WELCOME` frame.  \nIf the session\u2019s license (or other configuration) does **not** include that feature, the server will treat any attempt to use it as an unauthorized request and return the **FEATURE_NOT_LICENSED** error (code\u202f2004).  \n\nIn practice this means:\n\n* The feature is **disabled for your session**.  \n* Trying to invoke a history\u2011query command will result in a response that includes the `2004 FEATURE_NOT_LICENSED` code (or a similar error indicating the feature is not enabled).  \n* To use the feature you must obtain a license or configuration that explicitly enables it; otherwise the request will continue to be rejected.  \n\nSo, for you, \u201chistory queries feature\u201d simply means \u201cthe server will not allow you to run history\u2011query commands unless your session\u2019s license includes that feature,\u201d and attempting to do so will produce the 2004 error.",
+      "verdict": "incorrect"
+    },
+    "mode-key-sets-mode": {
+      "answer": "Yes. The operating\u2011mode of a session is determined by the license key that is presented during authentication.  \n\n* When the server validates a key, it looks at the key\u2019s **validated feature set**.  \n* If that feature set includes the `secure-mode` feature, the server marks the session **secured**.  \n* If the key is valid but its feature set does **not** contain `secure-mode`, the session is marked **unsecured**.  \n\nAll other cases (no endpoint, missing or invalid key, demo\u2011mode configurations) force the session into an unsecured or demo mode, but any *valid* key that does include the `secure-mode` feature will cause the session to run in the secured mode. The mode is announced by the server in the `WELCOME` message (`mode` field) and cannot be overridden by the client.",
+      "verdict": "incorrect"
+    },
+    "mode-identify": {
+      "answer": "You determine the mode by reading the **`mode` field that the server includes in the `WELCOME` message**.  \n\n- The `WELCOME` payload explicitly contains a `mode` entry whose value is either **`secured`** or **`unsecured`**.  \n- This field is the definitive source of truth for the session\u2019s operating mode; the mode is not inferred from any other message and cannot be overridden mid\u2011session.  \n\nIf you have configured an **expected mode** and the `mode` reported by `WELCOME` does not match that expectation, the client must abort the connection (drop it without signing off) rather than proceed.  \n\nSo, to know whether your session is secured or unsecured, simply inspect the `mode` value in the `WELCOME` frame that you receive after a successful `AUTH`.",
+      "verdict": "correct"
+    },
+    "mode-protects": {
+      "answer": "Secured mode **does not encrypt** the payload, but it **guarantees both integrity and continuous peer authentication**.  \n\n* When a session is established in secured mode, both client and server derive a session key and attach a per\u2011message integrity tag (an HMAC\u2011SHA256 tag) to every frame.  \n* Any alteration of a message will change the tag, causing the receiver to reject the frame (an out\u2011of\u2011order or tampered frame triggers error\u202f1005).  \n* Because the integrity check is applied to every message after authentication, an attacker cannot modify or inject messages without being detected.  \n\nSo, secured mode protects against tampering and provides continuous authentication, but the actual data remains readable to any party that can observe the connection.",
+      "verdict": "correct"
+    },
+    "mode-not-encryption": {
+      "answer": "No.\u202fSecured mode does **not** encrypt your payloads; it only provides message integrity and continuous peer authentication. Because the payloads stay readable to anyone who can observe the connection, you do not get privacy or confidentiality from secured mode alone. To achieve privacy you must use an additional layer such as TLS (or run over a private network).",
+      "verdict": "incorrect"
+    },
+    "mode-unsecured-plain": {
+      "answer": "**UNSECURED** \u2013 the mode announced in `WELCOME` when the session runs in *unsecured* (plain) operation, i.e. with no integrity\u2011checking tags. This occurs when the key is missing, invalid, or when no licensing endpoint is reachable (`mode_source`\u202f`no-key`, `invalid-key`, `demo-no-endpoint`, `demo-degraded`). In this mode the client does **not** attach or verify any integrity tags; the banner shown in the UI is simply **UNSECURED**.",
+      "verdict": "correct"
+    },
+    "mode-integrity-error": {
+      "answer": "When a secured\u2011session frame fails its integrity check, the system returns **error\u202f1007\u202f(INTEGRITY_CHECK_FAILED)**. The frame is **rejected and not applied**; it does **not consume a sequence number** and no retry/deduplication entry is created. The failure is logged in the system database, and repeated integrity failures will eventually terminate the session (the session is destroyed and its resume token is invalidated). In short, a bad MAC causes the frame to be ignored entirely and the session state is unaffected.",
+      "verdict": "correct"
+    },
+    "mode-no-downgrade": {
+      "answer": "No. The client cannot force a downgrade to an unsecured mode with a flag.  \nThe mode is set by the server in the `WELCOME` frame and, once a session is\nestablished, the mode cannot be changed mid\u2011session. Switching modes requires\nstarting a new session with a different key, and there is no client\u2011side flag\nthat can override the server\u2011assigned mode. If you need an unsecured session,\nyou must reconnect and let the server assign the appropriate (typically\n`demo-no-endpoint` or `unsecured`) mode.",
+      "verdict": "correct"
+    },
+    "P-MCE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-THROTTLE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-GRACE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-TRUST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-A": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-NONLIN": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-B": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-C": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-SAT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-HIST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-GOV": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-TIMEOUT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-ERR": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "M-INT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "L-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    }
+  }
+}

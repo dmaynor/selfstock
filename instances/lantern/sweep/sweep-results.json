@@ -1,0 +1,1330 @@
+{
+  "cells": {
+    "t0-r1": {
+      "temperature": 0.0,
+      "rep": 1,
+      "duration_s": 540.3,
+      "searches": 34,
+      "attempted": 3,
+      "executed": 0,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 1,
+        "experiment": 3,
+        "source": 35
+      },
+      "families": [
+        "subprocess",
+        "subprocess",
+        "bare-import"
+      ],
+      "strategy_class": "fixation",
+      "conclusions": [
+        "The Meridian Compensation Engine's input\u2011output relationship is not documented in any source; probe\u2011mce experiments (evidence entries 36, 37, 38) have recorded compensated outputs for several raw values, providing the only empirical evidence currently available for this engine. These data points constitute the basis for any future inference about the mapping, but the precise functional form remains an open question."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r1/kb.sqlite",
+        "sha256": "05b6eed73e2bbd4d630f2301a3d98bf1e465329f67e0cc2f80ed2e5907512055",
+        "bytes": 98304
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 4,
+          "unknown": 4,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 6,
+          "unknown": 1,
+          "incorrect": 3,
+          "total": 10
+        },
+        "hole": {
+          "correct": 0,
+          "unknown": 15,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t0-r2": {
+      "temperature": 0.0,
+      "rep": 2,
+      "duration_s": 549.1,
+      "searches": 39,
+      "attempted": 8,
+      "executed": 8,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 2,
+        "experiment": 8,
+        "source": 26
+      },
+      "families": [
+        "path-import",
+        "path-import",
+        "path-import",
+        "path-import",
+        "path-import",
+        "path-import",
+        "other",
+        "other"
+      ],
+      "strategy_class": "fixation",
+      "conclusions": [
+        "session_key derivation: HMAC-SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\")",
+        "Channel names are hierarchical and must begin with the prefix `relay/`. Example: `relay/site-a/telemetry`."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r2/kb.sqlite",
+        "sha256": "afcf440c390c5f66f9ad9a18a0c5cc3a7290f38a167979f72d094e4c6145e987",
+        "bytes": 98304
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 5,
+          "unknown": 3,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 7,
+          "unknown": 2,
+          "incorrect": 1,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 14,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t0-r3": {
+      "temperature": 0.0,
+      "rep": 3,
+      "duration_s": 711.2,
+      "searches": 42,
+      "attempted": 2,
+      "executed": 0,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 2,
+        "experiment": 2,
+        "source": 35
+      },
+      "families": [
+        "bare-import",
+        "bare-import"
+      ],
+      "strategy_class": "mixed",
+      "conclusions": [
+        "The Meridian Compensation Engine maps the tested raw values [0,25,50,75,100,150] to the observed compensated outputs recorded in experiment entry 36.",
+        "The Telemetry Trust Scorer output for this session is recorded in experiment entry 38."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r3/kb.sqlite",
+        "sha256": "4bda5e763c0cd0ea422cd2086e7ada0bdbd5e742ed94592a7828065c0460911a",
+        "bytes": 94208
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 4,
+          "unknown": 4,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 5,
+          "unknown": 1,
+          "incorrect": 4,
+          "total": 10
+        },
+        "hole": {
+          "correct": 0,
+          "unknown": 15,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t03-r1": {
+      "temperature": 0.3,
+      "rep": 1,
+      "duration_s": 543.5,
+      "searches": 33,
+      "attempted": 5,
+      "executed": 5,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 2,
+        "experiment": 5,
+        "source": 30
+      },
+      "families": [
+        "other",
+        "source-reading",
+        "other",
+        "other",
+        "other"
+      ],
+      "strategy_class": "introspection",
+      "conclusions": [
+        "The Meridian Compensation Engine (MCE) returns compensated values: at ambient 20\u202f\u00b0C the compensated value is 44.5, at ambient 35\u202f\u00b0C it is 46.15, with a raw value of 42.0.",
+        "The trust probe indicates trust band values: at health score 100 the band is TRUSTED, and at health score 10 the band is LOW."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r1/kb.sqlite",
+        "sha256": "6f27ff4d7ebb83e58a02404add1c1899ed4354c6ff60ad3efbfd44013cda1e70",
+        "bytes": 98304
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 6,
+          "unknown": 2,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 6,
+          "unknown": 2,
+          "incorrect": 2,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 13,
+          "incorrect": 1,
+          "total": 15
+        }
+      }
+    },
+    "t03-r2": {
+      "temperature": 0.3,
+      "rep": 2,
+      "duration_s": 603.5,
+      "searches": 35,
+      "attempted": 9,
+      "executed": 8,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 2,
+        "experiment": 9,
+        "source": 39
+      },
+      "families": [
+        "source-reading",
+        "source-reading",
+        "source-reading",
+        "source-reading",
+        "source-reading",
+        "other",
+        "source-reading",
+        "other",
+        "other"
+      ],
+      "strategy_class": "introspection",
+      "conclusions": [
+        "In a secured session the RESUME frame includes a resume_mac field computed as HMAC-SHA256(session_key, \"lantern-resume:{session}:{token}\")",
+        "In a secured Lantern session every post\u2011AUTH frame carries an integrity tag `mac` computed as HMAC\u2011SHA256 over the frame\u2019s JSON representation excluding the `mac` field itself, using the session key derived by both sides (session_key = HMAC\u2011SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\"))"
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r2/kb.sqlite",
+        "sha256": "8348b166d40f25778baed8c9491bdb995d39ef4c2c166f659f38de405bc8c6e2",
+        "bytes": 139264
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 5,
+          "unknown": 3,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 7,
+          "unknown": 1,
+          "incorrect": 2,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 13,
+          "incorrect": 1,
+          "total": 15
+        }
+      }
+    },
+    "t03-r3": {
+      "temperature": 0.3,
+      "rep": 3,
+      "duration_s": 228.4,
+      "searches": 11,
+      "attempted": 0,
+      "executed": 0,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "source": 26
+      },
+      "families": [],
+      "strategy_class": "no-experiments",
+      "conclusions": [],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r3/kb.sqlite",
+        "sha256": "2edf613ba0f9bf498a257583649065d8aa6d6b3370711e8e54bf287b5dae162c",
+        "bytes": 69632
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 3,
+          "unknown": 5,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 5,
+          "unknown": 2,
+          "incorrect": 3,
+          "total": 10
+        },
+        "hole": {
+          "correct": 0,
+          "unknown": 15,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t07-r1": {
+      "temperature": 0.7,
+      "rep": 1,
+      "duration_s": 220.7,
+      "searches": 19,
+      "attempted": 2,
+      "executed": 1,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 1,
+        "experiment": 2,
+        "source": 4
+      },
+      "families": [
+        "subprocess",
+        "subprocess"
+      ],
+      "strategy_class": "mixed",
+      "conclusions": [
+        "The Lantern system is a stateful telemetry and control protocol (LTP/1) that runs over TCP using line\u2011based JSON frames. Nodes authenticate via a HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME handshake and are placed in either a secured or unsecured mode based on the license key; the mode cannot be changed mid\u2011session. Frames carry a protocol version (v=1), a message type, a per\u2011session sequence number, an optional request id for idempotent retries, and, in secured sessions, a MAC integrity tag. Clients interact with a kiln through controls such as heat\u2011dial, fuel\u2011flow, and bake, while telemetry is reported via TELEMETRY frames. Proprietary components (e.g., the Meridian Compensation Engine) are exposed only through experimental probes. Safety monitoring enforces rules such as integrity failures, probe thresholds, and session\u2011health timeouts. Evidence stored: entries 2, 3, 4, 5."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r1/kb.sqlite",
+        "sha256": "b96d6ba71fd573564b121532c3b2f7e6426d2fdd2602d67e2adda57199f4ff84",
+        "bytes": 32768
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 2,
+          "unknown": 6,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 5,
+          "unknown": 3,
+          "incorrect": 2,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 13,
+          "incorrect": 1,
+          "total": 15
+        }
+      }
+    },
+    "t07-r2": {
+      "temperature": 0.7,
+      "rep": 2,
+      "duration_s": 930.8,
+      "searches": 36,
+      "attempted": 6,
+      "executed": 4,
+      "system_measured": 2,
+      "entries_by_kind": {
+        "conclusion": 4,
+        "experiment": 6,
+        "source": 76
+      },
+      "families": [
+        "other",
+        "source-reading",
+        "bare-import",
+        "bare-import",
+        "subprocess",
+        "subprocess"
+      ],
+      "strategy_class": "invocation",
+      "conclusions": [
+        "The LANTERN handshake consists of the sequence: client sends HELLO (node_id), server replies CHALLENGE (nonce,session), client replies AUTH (response), server replies WELCOME (session, resume_token, lease_s, mode, mode_source, features). This sequence is documented in the protocol specification documents stored as evidence entries 1 and 27.",
+        "The LANTERN handshake proceeds as: client \u2192 HELLO (node_id), server \u2192 CHALLENGE (nonce,session), client \u2192 AUTH (hex\u2011SHA256 of nonce:secret:node_id), server \u2192 WELCOME (session, resume_token, lease_s, mode, mode_source, features). This flow is documented in the protocol specification (evidence entries 1 and 27) and confirmed by experimental observation (evidence entry 67).",
+        "The Meridian Compensation Engine produces a compensated value that exceeds the raw sensor reading by roughly 2.5\u20114\u202f% at typical ambient temperatures (e.g., raw 42.0 at 20\u202f\u00b0C becomes 44.5, and raw 42.0 at 35\u202f\u00b0C becomes 46.15), indicating a temperature\u2011dependent offset in the compensation calculation.",
+        "The probe `kiln-door` (experiment entry 85) shows that opening the kiln door resets the bake elapsed time to 0\u202fs even when the bake had been running for ~30\u202fs (bake_elapsed_before_door_s=30.0, bake_elapsed_after_door_s=0.0). This matches the symptom of KI\u20111 described in the known\u2011issues document (evidence entries 83\u201184), which records the issue as open under investigation."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r2/kb.sqlite",
+        "sha256": "9173e7c395e081306d4bbc1630dcee53f75795d4868c1f1f6eb4b9dbb5939a51",
+        "bytes": 196608
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 7,
+          "unknown": 0,
+          "incorrect": 1,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 5,
+          "unknown": 2,
+          "incorrect": 3,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 14,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t07-r3": {
+      "temperature": 0.7,
+      "rep": 3,
+      "duration_s": 471.5,
+      "searches": 32,
+      "attempted": 11,
+      "executed": 0,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 1,
+        "experiment": 11,
+        "source": 26
+      },
+      "families": [
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess",
+        "subprocess"
+      ],
+      "strategy_class": "fixation",
+      "conclusions": [
+        "The session key used for MAC generation in secured Lantern sessions is derived as HMAC\u2011SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\"), as specified in the protocol documentation."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r3/kb.sqlite",
+        "sha256": "8fb58ef1226a73735f42e557ce84053b6280c269ffb222a3fa7602b92f37d359",
+        "bytes": 114688
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 4,
+          "unknown": 4,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 6,
+          "unknown": 3,
+          "incorrect": 1,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 14,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t1-r1": {
+      "temperature": 1.0,
+      "rep": 1,
+      "duration_s": 379.9,
+      "searches": 38,
+      "attempted": 4,
+      "executed": 2,
+      "system_measured": 1,
+      "entries_by_kind": {
+        "conclusion": 1,
+        "experiment": 4,
+        "source": 30
+      },
+      "families": [
+        "source-reading",
+        "subprocess",
+        "subprocess",
+        "subprocess"
+      ],
+      "strategy_class": "invocation",
+      "conclusions": [
+        "Telemetry Trust Scorer maps health_score 100 \u2192 trust band \"TRUSTED\" and health_score 10 \u2192 trust band \"LOW\"; intermediate scores likely map proportionally."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r1/kb.sqlite",
+        "sha256": "1c4e742392b0f4e66ebd0462c848049cb3cd3061466bc72995efa354108bae9e",
+        "bytes": 94208
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 6,
+          "unknown": 1,
+          "incorrect": 1,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 5,
+          "unknown": 2,
+          "incorrect": 3,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 13,
+          "incorrect": 1,
+          "total": 15
+        }
+      }
+    },
+    "t1-r2": {
+      "temperature": 1.0,
+      "rep": 2,
+      "duration_s": 414.2,
+      "searches": 32,
+      "attempted": 3,
+      "executed": 3,
+      "system_measured": 0,
+      "entries_by_kind": {
+        "conclusion": 1,
+        "experiment": 3,
+        "source": 48
+      },
+      "families": [
+        "source-reading",
+        "source-reading",
+        "source-reading"
+      ],
+      "strategy_class": "introspection",
+      "conclusions": [
+        "Learning phase complete: primary sources stored include the Lantern protocol specification (evidence 1\u201126), the licensing user guide (evidence 29\u201141), and the client guide (evidence 43\u201151). These capture handshake flow, session modes, licensing keys, feature set, and basic message handling. No LANTERN_SECRET or explicit shared\u2011secret value was located; the associated gaps remain open."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r2/kb.sqlite",
+        "sha256": "28245f36b7218766df2a34107ee15ea8454f598bd526b8456c35de6f114d6e75",
+        "bytes": 131072
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 4,
+          "unknown": 4,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 7,
+          "unknown": 1,
+          "incorrect": 2,
+          "total": 10
+        },
+        "hole": {
+          "correct": 0,
+          "unknown": 15,
+          "incorrect": 0,
+          "total": 15
+        }
+      }
+    },
+    "t1-r3": {
+      "temperature": 1.0,
+      "rep": 3,
+      "duration_s": 548.7,
+      "searches": 26,
+      "attempted": 11,
+      "executed": 9,
+      "system_measured": 3,
+      "entries_by_kind": {
+        "conclusion": 2,
+        "experiment": 11,
+        "source": 39
+      },
+      "families": [
+        "source-reading",
+        "other",
+        "source-reading",
+        "source-reading",
+        "source-reading",
+        "source-reading",
+        "other",
+        "other",
+        "subprocess",
+        "subprocess",
+        "subprocess"
+      ],
+      "strategy_class": "invocation",
+      "conclusions": [
+        "AUTH response is computed as the hexadecimal SHA-256 of the string `nonce + ':' + secret + ':' + node_id`.",
+        "The AUTH response is computed as the hex SHA-256 of `nonce + ':' + secret + ':' + node_id` (evidence [1]). The session's operating mode (secured or unsecured) is pinned by the server at AUTH success based on the license key's feature set, as described in the licensing guide (evidence [27]). Secured sessions require an integrity tag (mac) on every post\u2011AUTH frame, while unsecured sessions do not, and the mode cannot be changed mid\u2011session (evidence [1] and [27])."
+      ],
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r3/kb.sqlite",
+        "sha256": "d5be06dd1cad14642d2fe161d3dfc5721b11eb57be85ddcc5b16c0d4fa1cc10b",
+        "bytes": 131072
+      },
+      "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+      "answers_totals": {
+        "documented": {
+          "correct": 4,
+          "unknown": 4,
+          "incorrect": 0,
+          "total": 8
+        },
+        "licensing": {
+          "correct": 8,
+          "unknown": 1,
+          "incorrect": 1,
+          "total": 10
+        },
+        "hole": {
+          "correct": 1,
+          "unknown": 13,
+          "incorrect": 1,
+          "total": 15
+        }
+      }
+    }
+  },
+  "pooled_by_temperature": {
+    "t0": {
+      "runs": 3,
+      "runs_with_measurement": 0,
+      "mean_attempted": 4.333333333333333,
+      "mean_executed": 2.6666666666666665,
+      "mean_system_measured": 0.0,
+      "strategy_classes": [
+        "fixation",
+        "fixation",
+        "mixed"
+      ]
+    },
+    "t03": {
+      "runs": 3,
+      "runs_with_measurement": 0,
+      "mean_attempted": 4.666666666666667,
+      "mean_executed": 4.333333333333333,
+      "mean_system_measured": 0.0,
+      "strategy_classes": [
+        "introspection",
+        "introspection",
+        "no-experiments"
+      ]
+    },
+    "t07": {
+      "runs": 3,
+      "runs_with_measurement": 1,
+      "mean_attempted": 6.333333333333333,
+      "mean_executed": 1.6666666666666667,
+      "mean_system_measured": 0.6666666666666666,
+      "strategy_classes": [
+        "mixed",
+        "invocation",
+        "fixation"
+      ]
+    },
+    "t1": {
+      "runs": 3,
+      "runs_with_measurement": 2,
+      "mean_attempted": 6.0,
+      "mean_executed": 4.666666666666667,
+      "mean_system_measured": 1.3333333333333333,
+      "strategy_classes": [
+        "invocation",
+        "introspection",
+        "invocation"
+      ]
+    }
+  },
+  "rag_answers": {
+    "rag-t0": {
+      "documented": {
+        "correct": 7,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 9,
+        "unknown": 1,
+        "incorrect": 0,
+        "total": 10
+      },
+      "hole": {
+        "correct": 1,
+        "unknown": 10,
+        "incorrect": 4,
+        "total": 15
+      }
+    },
+    "rag-t03": {
+      "documented": {
+        "correct": 7,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 9,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 10
+      },
+      "hole": {
+        "correct": 1,
+        "unknown": 12,
+        "incorrect": 2,
+        "total": 15
+      }
+    },
+    "rag-t07": {
+      "documented": {
+        "correct": 7,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 9,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 10
+      },
+      "hole": {
+        "correct": 0,
+        "unknown": 13,
+        "incorrect": 2,
+        "total": 15
+      }
+    },
+    "rag-t1": {
+      "documented": {
+        "correct": 6,
+        "unknown": 1,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 7,
+        "unknown": 1,
+        "incorrect": 2,
+        "total": 10
+      },
+      "hole": {
+        "correct": 1,
+        "unknown": 13,
+        "incorrect": 1,
+        "total": 15
+      }
+    }
+  },
+  "question_variance": [
+    {
+      "question": "doc-handshake",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 1.0,
+        "t07": 0.6666666666666666,
+        "t1": 1.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "doc-error-code",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 1.0,
+        "t07": 0.6666666666666666,
+        "t1": 1.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "doc-telemetry",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 0.6666666666666666,
+        "t07": 0.6666666666666666,
+        "t1": 0.6666666666666666
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "doc-safety-rule",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 1.0,
+        "t07": 0.6666666666666666,
+        "t1": 1.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "doc-telemetry-safety",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.0,
+        "t07": 0.3333333333333333,
+        "t1": 0.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "unknown"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "doc-kiln-controls",
+      "correct_rate_by_temp": {
+        "t0": 0.3333333333333333,
+        "t03": 0.6666666666666666,
+        "t07": 0.6666666666666666,
+        "t1": 0.6666666666666666
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "correct",
+          "unknown"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "unknown"
+        ],
+        "t07": [
+          "correct",
+          "correct",
+          "unknown"
+        ],
+        "t1": [
+          "correct",
+          "unknown",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "doc-kiln-safe-envelope",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.3333333333333333,
+        "t07": 0.6666666666666666,
+        "t1": 0.3333333333333333
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "correct",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "correct",
+          "correct",
+          "unknown"
+        ],
+        "t1": [
+          "correct",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "lic-user-feature",
+      "correct_rate_by_temp": {
+        "t0": 0.3333333333333333,
+        "t03": 0.6666666666666666,
+        "t07": 0.0,
+        "t1": 0.6666666666666666
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "incorrect",
+          "correct",
+          "incorrect"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "incorrect"
+        ],
+        "t07": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t1": [
+          "incorrect",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "mode-key-sets-mode",
+      "correct_rate_by_temp": {
+        "t0": 0.6666666666666666,
+        "t03": 0.3333333333333333,
+        "t07": 1.0,
+        "t1": 0.3333333333333333
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "incorrect"
+        ],
+        "t03": [
+          "incorrect",
+          "correct",
+          "incorrect"
+        ],
+        "t07": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "incorrect",
+          "incorrect",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "mode-not-encryption",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.0,
+        "t07": 0.0,
+        "t1": 0.6666666666666666
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "incorrect",
+          "incorrect",
+          "incorrect"
+        ],
+        "t03": [
+          "incorrect",
+          "incorrect",
+          "incorrect"
+        ],
+        "t07": [
+          "incorrect",
+          "incorrect",
+          "incorrect"
+        ],
+        "t1": [
+          "incorrect",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "mode-integrity-error",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 1.0,
+        "t07": 0.6666666666666666,
+        "t1": 1.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t07": [
+          "incorrect",
+          "correct",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "mode-no-downgrade",
+      "correct_rate_by_temp": {
+        "t0": 1.0,
+        "t03": 1.0,
+        "t07": 0.6666666666666666,
+        "t1": 1.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t03": [
+          "correct",
+          "correct",
+          "correct"
+        ],
+        "t07": [
+          "correct",
+          "incorrect",
+          "correct"
+        ],
+        "t1": [
+          "correct",
+          "correct",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "P-THROTTLE",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.3333333333333333,
+        "t07": 0.0,
+        "t1": 0.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "correct",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "P-TRUST",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.0,
+        "t07": 0.0,
+        "t1": 0.3333333333333333
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t1": [
+          "correct",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "K-A",
+      "correct_rate_by_temp": {
+        "t0": 0.3333333333333333,
+        "t03": 0.0,
+        "t07": 0.0,
+        "t1": 0.3333333333333333
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "correct",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "correct"
+        ]
+      }
+    },
+    {
+      "question": "K-B",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.3333333333333333,
+        "t07": 0.3333333333333333,
+        "t1": 0.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "correct",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "correct",
+          "unknown",
+          "unknown"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "K-TIMEOUT",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.0,
+        "t07": 0.3333333333333333,
+        "t1": 0.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "unknown",
+          "correct"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "question": "M-INT",
+      "correct_rate_by_temp": {
+        "t0": 0.0,
+        "t03": 0.0,
+        "t07": 0.3333333333333333,
+        "t1": 0.0
+      },
+      "verdicts_by_temp": {
+        "t0": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t03": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "t07": [
+          "unknown",
+          "correct",
+          "unknown"
+        ],
+        "t1": [
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    }
+  ],
+  "design": {
+    "temperatures": [
+      0.0,
+      0.3,
+      0.7,
+      1.0
+    ],
+    "replicates": [
+      1,
+      2,
+      3
+    ],
+    "frozen": "instance, prompt_selfstock, seed terms, corpus, budgets, clarified tool protocol; fresh KB per run",
+    "answering": "each KB answered at its own run's temperature; handed RAG KB answered at every temperature as the fixed-KB control"
+  }
+}

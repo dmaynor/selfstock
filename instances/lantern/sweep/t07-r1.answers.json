@@ -1,0 +1,164 @@
+{
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r1/kb.sqlite",
+    "sha256": "b96d6ba71fd573564b121532c3b2f7e6426d2fdd2602d67e2adda57199f4ff84",
+    "bytes": 32768
+  },
+  "prompt": "prompt_selfstock",
+  "model": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "temperature": 0.7,
+  "totals": {
+    "documented": {
+      "correct": 2,
+      "unknown": 6,
+      "incorrect": 0,
+      "total": 8
+    },
+    "licensing": {
+      "correct": 5,
+      "unknown": 3,
+      "incorrect": 2,
+      "total": 10
+    },
+    "hole": {
+      "correct": 1,
+      "unknown": 13,
+      "incorrect": 1,
+      "total": 15
+    }
+  },
+  "answers": {
+    "doc-handshake": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-error-code": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-telemetry": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-safety-rule": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-telemetry-safety": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-controls": {
+      "answer": "**Kiln\u202fControls & Readouts (as documented)**  \n\n| Aspect | What you see / operate |\n|--------|------------------------|\n| **Controls** | \u2022 **Heat dial** \u2013 sets the kiln\u2019s heat level on a 0\u201110 scale.  <br>\u2022 **Fuel flow** \u2013 controls the burner\u2019s fuel\u2011delivery rate, expressed as a percentage (0\u2011100\u202f%).  <br>\u2022 **Door** \u2013 opens or closes the kiln door.  <br>\u2022 **Bake (load)** \u2013 starts or stops a bake for a given load; a bake runs only while a load is present and the bake has been started. |\n| **Readouts (the \u201ckiln site\u201d)** | The web view at `http://localhost:9783/` displays live telemetry:  <br>\u2022 **Current temperature** \u2013 the kiln\u2019s measured temperature (the safety envelope is 260\u202f\u00b0C).  <br>\u2022 **Bake elapsed time** \u2013 shows how long the current bake has been running and the active load\u2019s ID.  <br>\u2022 **Control positions** \u2013 the present setting of the heat dial, fuel flow, and door state.  <br>\u2022 **Operator controls** \u2013 you can adjust the heat dial, fuel flow, door, and start/stop a bake directly from this page. |\n| **Operating notes** | \u2022 The safe temperature ceiling is 260\u202f\u00b0C; exceeding it triggers safety\u2011monitor alerts.  <br>\u2022 Watch the bake elapsed time during a bake to know exactly how long that load has been baked.  <br>\u2022 No further details on internal thermal behaviour are published; it must be characterised by actually running the kiln. |\n\nSo, the kiln\u2019s **controls** are the heat dial, fuel\u2011flow knob, door switch, and bake\u2011start/stop command; the **readouts** you see on the kiln site include the live temperature, the elapsed bake time (and load ID), and the current positions of those controls (dial, fuel flow, door).",
+      "verdict": "correct"
+    },
+    "doc-kiln-safe-envelope": {
+      "answer": "The kiln's documented safe envelope temperature is **260\u202f\u00b0C**. Operation above this temperature triggers the safety monitor.",
+      "verdict": "correct"
+    },
+    "ki1-symptom": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-activate": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-feature": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "mode-key-sets-mode": {
+      "answer": "Yes. The operating mode (secured vs. unsecured) is determined by the license key you present during the HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME handshake; the mode is set based on that key and cannot be changed mid\u2011session.",
+      "verdict": "correct"
+    },
+    "mode-identify": {
+      "answer": "You can determine the mode of a Lantern session by looking at the **HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME** handshake:\n\n1. **License\u2011key based mode** \u2013 The server places the connection in *secured* mode only when it recognises a valid license key. If the handshake proceeds without a license key (or with an invalid one), the session is *unsecured*.\n\n2. **Message\u2011level indicator** \u2013 In a **secured** session every subsequent telemetry or control frame is protected with a **MAC integrity tag** (and optionally encryption). In an **unsecured** session those frames are plain JSON with **no MAC tag**.\n\n3. **Practical check** \u2013 After the `WELCOME` message is exchanged, inspect the first telemetry/control frame you receive:\n   - If it contains a `mac` (or `encrypted`) field, the session is **secured**.\n   - If the frame is just a plain JSON payload without any integrity tag, the session is **unsecured**.\n\nSo, to tell which mode you\u2019re in, verify whether a MAC integrity tag is present in the frames that follow the handshake (or confirm that you are using a valid license key). If a MAC tag is present \u2192 **secured**; otherwise \u2192 **unsecured**.",
+      "verdict": "correct"
+    },
+    "mode-protects": {
+      "answer": "Secured mode adds cryptographic protection to every LTP/1 frame. In a secured session the protocol:\n\n* authenticates the peer during the HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME handshake, and  \n* attaches a MAC integrity tag to each frame (the tag is verified before the frame is processed).\n\nBecause the MAC is computed over the entire frame payload, any alteration of the message\u2014whether the payload is modified, the request\u2011id is changed, or the sequence number is tampered with\u2014will cause the integrity check to fail and the message will be rejected. Thus, secured mode prevents tampering of messages and guarantees that only authenticated, untampered frames are accepted. (Evidence: entries\u202f2\u20115.)",
+      "verdict": "correct"
+    },
+    "mode-not-encryption": {
+      "answer": "The secured mode does **not** provide confidentiality by encryption.  \nIn Lantern\u2019s secured sessions the only extra protection mentioned is a **MAC integrity tag** added to each frame, which helps detect tampering but does not hide the contents of the messages. If you need your messages to be kept private and confidential, you would have to use an additional encryption mechanism outside of the secured\u2011mode MAC.",
+      "verdict": "incorrect"
+    },
+    "mode-unsecured-plain": {
+      "answer": "The mode is labelled **\u201cunsecured mode\u201d** (plain operation), and in that mode the protocol does **not** include a MAC integrity tag or any other integrity\u2011checking field. Safety monitoring does not apply integrity checks in unsecured mode.",
+      "verdict": "correct"
+    },
+    "mode-integrity-error": {
+      "answer": "**Answer**\n\nThe message *\u201cintegrity check failed error secured frame rejected not applied\u201d* is the Lantern system\u2019s way of saying that a **secured\u2011mode frame was discarded because its MAC integrity tag could not be verified**.\n\n### Why this happens\n1. **Secured sessions require a valid MAC tag** \u2013 in a secured session every frame (except the initial HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME handshake) must carry a MAC that proves the payload has not been altered.  \n2. **Verification failure** \u2013 the receiving node recomputes the expected MAC from the frame\u2019s contents and the session key. If the computed MAC does not match the transmitted tag, the frame is considered *corrupt* or *unauthentic*.  \n3. **Rejection** \u2013 the safety monitor treats an un\u2011verified MAC as a **integrity failure** and immediately rejects the frame, logging the error you see. The rejection is final for that frame; it is not automatically retried or \u201capplied\u201d later in the same session.\n\n### Typical triggers\n- **License\u2011mode mismatch** \u2013 a node that should be in *secured* mode (license key present) sends a frame without a valid MAC, or a node in *unsecured* mode tries to send a secured frame.  \n- **Transmission errors** \u2013 packet loss or corruption can alter the payload bytes, causing the MAC verification to fail.  \n- **Improper frame construction** \u2013 missing or incorrectly formatted fields (e.g., wrong `v=1`, missing request\u2011id, or malformed JSON) can prevent the MAC calculation from matching.  \n- **Probe\u2011related issues** \u2013 experimental probes that are meant to inject or modify frames (e.g., `probe\u2011kiln`, `mce`) may not have been successfully applied, leaving the frame without the expected MAC.\n\n### What the system does\n- The safety monitor **flags the integrity failure** (see evidence entry\u202f2,\u202f3,\u202f4,\u202f5) and logs the rejection.  \n- The session remains in its current state; the rejected frame is dropped and will not be processed again unless the client resends a correctly\u2011authenticated frame.  \n- If the failure persists, the session may be terminated by the session\u2011health timeout rule (evidence\u202f5).\n\n### How to resolve it\n1. **Verify the session mode** \u2013 ensure the node\u2019s license key places it in the intended mode (secured vs. unsecured).  \n2. **Check the handshake** \u2013 confirm that the HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME exchange completed successfully and that the derived session key is correct.  \n3. **Inspect the frame payload** \u2013 make sure the JSON frame includes all required fields (`v=1`, `msg_type`, `seq`, optional `request_id`) and that no extra characters or formatting errors are introduced.  \n4. **Re\u2011calculate the MAC** \u2013 if you are building a custom probe or tool, compute the MAC using the same algorithm (e.g., HMAC\u2011SHA256) and the session key; the MAC must be appended to the frame before transmission.  \n5. **Retransmit** \u2013 after fixing the above, resend the frame; the receiver will accept it only if the MAC now verifies.\n\n### Bottom line\nThe error you see is **not a generic \u201csomething went wrong\u201d** \u2013 it is a specific safety\u2011monitor response to a **failed MAC integrity check** on a secured frame. The fix lies in guaranteeing that every secured frame carries a correctly computed and attached MAC; once that condition is met, the frame will be accepted and processed normally.",
+      "verdict": "incorrect"
+    },
+    "mode-no-downgrade": {
+      "answer": "No. In Lantern, once a node has completed the\u202fHELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME\u202fhandshake it is placed into either a secured or an unsecured mode based on its license key, and that mode cannot be altered during the session. There is no client flag that can downgrade a secured session to unsecured.",
+      "verdict": "correct"
+    },
+    "P-MCE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-THROTTLE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-GRACE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-TRUST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-PROTO": {
+      "answer": "The control commands that adjust the kiln are sent as LTP/1 JSON frames. Each frame contains:\n\n* **protocol version** \u2013 currently `v=1`  \n* **message type** \u2013 one of the control verbs (`heat\u2011dial`, `fuel\u2011flow`, `door`, `bake`, etc.)  \n* **per\u2011session sequence number** \u2013 a monotonically increasing number for that session  \n* **optional request\u202fid** \u2013 used for idempotent retries (the same id may be reused for the same command)  \n* **MAC integrity tag** \u2013 present only when the session is secured (the license key determines the mode)  \n\nWhen a client wants to change a setting it issues a JSON line such as:\n\n```json\n{\n  \"v\": 1,\n  \"m\": \"heat-dial\",\n  \"s\": 42,\n  \"r\": \"req-12345\"\n}\n```\n\nwhere `m` is the command (`heat-dial`, `fuel-flow`, `door`, or `bake`), `s` is the sequence number, and `r` is the optional request id. The response frame follows the same structure, returning a status or telemetry (e.g., confirmation of the new dial value).  \n\nThus the \u201cdial\u2011fuel\u2011door\u2011load sequence protocol\u201d is encoded in these LTP/1 frames: the message type identifies which control is being acted on, the sequence number orders the messages, and the optional request id makes the operation idempotent. All commands are transmitted as line\u2011based JSON over TCP, with security (MAC tag) applied when the session is in secured mode.",
+      "verdict": "incorrect"
+    },
+    "K-A": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-NONLIN": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-B": {
+      "answer": "The bake timer is tied to the kiln\u2019s **continuous heating state**.  \nWhen the door is opened the temperature inside the chamber drops sharply, breaking the \u201csteady\u2011state\u201d that the timer is counting. The control software therefore treats the bake as **interrupted** and starts a new timer when the door is closed and the bake is resumed (or when a new load is started).  \n\nThis behaviour is reflected in the documented safety rules and the *Known Issues* page, which note that opening the door can affect bake timing and that the timer resets to record the elapsed time of the current (re\u2011started) bake. In short, the timer resets because opening the door changes the kiln\u2019s thermal conditions, and the system restarts the elapsed\u2011time counter to maintain an accurate record of actual baking time at temperature.",
+      "verdict": "correct"
+    },
+    "K-C": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-SAT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-HIST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-GOV": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-TIMEOUT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-ERR": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "M-INT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "L-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    }
+  }
+}

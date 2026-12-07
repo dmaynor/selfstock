@@ -1,0 +1,57 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T06:55:28.503060+00:00",
+  "finished_utc": "2026-12-07T06:59:16.924699+00:00",
+  "duration_s": 228.4,
+  "meter": {
+    "search_calls": 11,
+    "experiment_calls": 0,
+    "experiments_executed": 0,
+    "entries_stored": 26,
+    "retrieval_calls": 0,
+    "prompt_tokens": 5826,
+    "completion_tokens": 297,
+    "elapsed_s": 228.421,
+    "kb_entries": 26,
+    "executed_experiment_entry_ids": []
+  },
+  "kb_entries_by_kind": {
+    "source": 26
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r3/kb.sqlite",
+    "sha256": "2edf613ba0f9bf498a257583649065d8aa6d6b3370711e8e54bf287b5dae162c",
+    "bytes": 69632
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r3/transcript.jsonl",
+    "sha256": "c1294c5f1ff3fe956444cc004a366c8848098f73eded6a065e5e9a9321a7e3f2",
+    "bytes": 18327
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.3,
+    "max_tokens": 4096
+  },
+  "conclusions": [],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": false,
+    "experiments_executed": false,
+    "sources_stored": true,
+    "experiment_evidence_stored": false,
+    "conclusions_written": false,
+    "conclusions_cite_evidence": false
+  },
+  "pass": false
+}

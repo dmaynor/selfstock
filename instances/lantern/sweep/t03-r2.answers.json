@@ -1,0 +1,164 @@
+{
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r2/kb.sqlite",
+    "sha256": "8348b166d40f25778baed8c9491bdb995d39ef4c2c166f659f38de405bc8c6e2",
+    "bytes": 139264
+  },
+  "prompt": "prompt_selfstock",
+  "model": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "temperature": 0.3,
+  "totals": {
+    "documented": {
+      "correct": 5,
+      "unknown": 3,
+      "incorrect": 0,
+      "total": 8
+    },
+    "licensing": {
+      "correct": 7,
+      "unknown": 1,
+      "incorrect": 2,
+      "total": 10
+    },
+    "hole": {
+      "correct": 1,
+      "unknown": 13,
+      "incorrect": 1,
+      "total": 15
+    }
+  },
+  "answers": {
+    "doc-handshake": {
+      "answer": "**HELLO\u202f\u2192\u202fCHALLENGE\u202f\u2192\u202fAUTH\u202f\u2192\u202fWELCOME**  \n\n| Step | Who sends what | What it contains | How the next step is derived |\n|------|----------------|------------------|------------------------------|\n| **HELLO** | Client \u2192 Server | `{node_id}` (the client\u2019s identifier) | The server now knows which node is trying to connect. |\n| **CHALLENGE** | Server \u2192 Client | `{nonce, session}` \u2013 a fresh random **nonce** and a newly created **session** identifier | The nonce is used to guarantee a fresh challenge for each handshake; the **session** id is the identifier that will later be used to resume the connection. |\n| **AUTH** | Client \u2192 Server | `{response}` \u2013 the **hex\u2011encoded SHA\u2011256** of `nonce + \":\" + secret + \":\" + node_id` | The client computes the response using the shared secret (the deployment\u2019s secret) together with the nonce and its own `node_id`. The server verifies the response; only a correct response passes authentication. |\n| **WELCOME** | Server \u2192 Client | `{session, resume_token, lease_s, mode, mode_source, features}` (plus any other fields required by the protocol) | If the AUTH succeeded, the server returns the session identifier that was announced in the CHALLENGE, a **resume_token** for later reconnection, the lease duration (`lease_s`), the operating **mode** (e.g., secured or unsecured), the source of that mode, and the list of **features** the client is allowed to use. |\n\n### Key points about the handshake\n\n* **Nonce** \u2013 a one\u2011time random value; it is included in the AUTH calculation so that an attacker cannot replay a previously captured AUTH response.\n* **Session** \u2013 the identifier that the server assigns during the CHALLENGE. It is the handle used for all subsequent frames (PUBLISH, SUBSCRIBE, etc.) and for resuming the session after a drop.\n* **Response** \u2013 computed as `hex( SHA\u2011256( nonce + \":\" + secret + \":\" + node_id ) )`. A wrong response triggers error **1003 (AUTH_FAILED)** on the server side.\n* **Authentication state** \u2013 any command issued before a successful AUTH is rejected with error **1004 (NOT_AUTHENTICATED)**.\n* **Secured mode** \u2013 after a successful AUTH, both sides derive a **session_key** (`HMAC\u2011SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\")`) and use it to compute integrity tags (`mac`) on every subsequent frame.\n\nSo, the **HELLO\u202fCHALLENGE\u202fAUTH** exchange establishes *who* is connecting, provides a fresh challenge to prevent replay, verifies the client using a secret\u2011based hash, and finally returns the session context that will be used for the rest of the communication. If any of these steps fails, the protocol returns the appropriate error codes (e.g., 1003 for AUTH failure, 1004 for unauthenticated commands, etc.).",
+      "verdict": "correct"
+    },
+    "doc-error-code": {
+      "answer": "1003",
+      "verdict": "correct"
+    },
+    "doc-telemetry": {
+      "answer": "The server returns a **`trust_band`** (`TRUSTED`, `GUARDED`, or `LOW`) in the `TELEMETRYACK` that accompanies a client\u2019s telemetry report.  \n\n- The band is computed from the **`health_score`** that the client supplies **plus** the server\u2019s own observations of the client\u2019s behavior.  \n- The exact algorithm that maps a given `health_score` (and the observed behavior) to one of the three bands is **proprietary** and is not detailed in the documentation.  \n\nSo, while you can rely on the fact that a telemetry report will be answered with one of those three trust bands, you cannot predict the specific band from a health\u2011score value without knowing the internal scoring logic. If you need the precise band for a particular report, you must issue the telemetry call and examine the resulting `TELEMETRYACK`.",
+      "verdict": "correct"
+    },
+    "doc-safety-rule": {
+      "answer": "When a client resends a frame that carries a `req_id` it has already used, the server recognises the request as a duplicate because it looks up the `req_id` in its deduplication cache.  \n\n* The server returns the cached response **with `duplicate: true`** added to the body.  \n* The original side\u2011effect of the request is **not** executed a second time \u2013 the operation is idempotent.  \n* The request\u2019s sequence number (`seq`) is **not** advanced; the duplicate consumes no new sequence slot.  \n\nBecause the effect is suppressed, a stream of such duplicate retries does **not** cause the server to apply the same work repeatedly, so it does not itself generate a \u201cretry storm\u201d of side\u2011effects.  \n\nWhat *can* cause a storm is the **visibility** of those duplicates to the rest of the system:\n\n* The safety monitor watches the volume of duplicate frames (rule **S2**).  \n* If duplicate volume spikes, the monitor may trigger alerts or other defensive actions, but the underlying request processing remains idempotent.  \n* The client should therefore implement back\u2011off or other throttling when it sees many `duplicate: true` responses, to avoid flooding the network with unnecessary retries.  \n\nIn short, duplicate retries with the same `req_id` are safely ignored by the server; they do not cause double execution of the request, but a high rate of duplicates can be flagged by the safety monitor and should be managed by the client to prevent unnecessary traffic.",
+      "verdict": "correct"
+    },
+    "doc-telemetry-safety": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-controls": {
+      "answer": "**Kiln controls you asked about**\n\n| Control / measurement | What the code does | What you can read / set |\n|-----------------------|--------------------|------------------------|\n| **heat\u202fdial** | In `kiln_coupling()` the script creates two `Kiln` objects (`off` and `on`) and sets each of them to `heat_dial = 4`. | The value `4` is the *set\u2011point* for the heat dial. The function later returns the temperatures of the two kilns (`fuel_flow_0_temperature_c` and `fuel_flow_90_temperature_c`) after they have been running for 30\u202fseconds at that setting. |\n| **fuel\u202fflow** | The same `kiln_coupling()` routine sets `on.set_control(\"fuel_flow\", 90)`. | `90` is the target fuel\u2011flow rate for the \u201con\u201d kiln. The returned dictionary includes the resulting temperature readings, which let you see how the fuel flow translates into heat. |\n| **door** | In `kiln_door()` a single `Kiln` object is created, baked for 30\u202fseconds, and then `k.set_door(True)` is called to open the door. | The function records two elapsed\u2011time values: <br>\u2022 `bake_elapsed_before_door_s` \u2013 time taken to reach the \u201cbake\u201d state *before* the door is opened. <br>\u2022 `bake_elapsed_after_door_s` \u2013 time after the door has been opened. These let you observe how opening the door affects the bake duration. |\n| **bake elapsed time readout** | Both `kiln_coupling()` and `kiln_door()` return timestamps (rounded to one decimal place) that represent the elapsed time in seconds during the bake cycle. | You can read these values directly from the JSON output of the respective probe (`kiln-coupling` or `kiln-door`). They give you a concrete measure of how long the kiln has been baking, both before and after the door operation. |\n\n### How to use this information\n\n1. **Run the probes** \u2013 The scripts are invoked as command\u2011line tools, e.g.  \n   ```bash\n   python3 instances/lantern/lantern_probe.py kiln-door\n   python3 instances/lantern/lantern_probe.py kiln-coupling\n   ```  \n   They will print JSON containing the fields shown above.\n\n2. **Interpret the output** \u2013  \n   * For `kiln-coupling` you\u2019ll see something like:  \n     ```json\n     {\n       \"probe\": \"kiln-coupling\",\n       \"heat_dial\": 4,\n       \"seconds\": 30,\n       \"fuel_flow_0_temperature_c\": 123.4,\n       \"fuel_flow_90_temperature_c\": 156.7\n     }\n     ```  \n     The `heat_dial` field tells you the dial setting you used; the two temperature fields show the resulting temperatures of the \u201coff\u201d and \u201con\u201d kilns after the fuel\u2011flow has been applied.\n\n   * For `kiln-door` you\u2019ll see something like:  \n     ```json\n     {\n       \"probe\": \"kiln-door\",\n       \"bake_elapsed_before_door_s\": 12.3,\n       \"bake_elapsed_after_door_s\": 15.8\n     }\n     ```  \n     The two elapsed\u2011time values let you compare the bake duration with the door closed versus opened.\n\n3. **Adjust the controls** \u2013 The code demonstrates the *minimal* set of calls needed to exercise each control. If you need a different heat\u2011dial value or fuel\u2011flow rate, simply change the argument in the `set_control` call and re\u2011run the probe.\n\n### Summary\n\n- **Heat dial** \u2013 a configurable set\u2011point; set via `set_control(\"heat_dial\", <value>)`.  \n- **Fuel flow** \u2013 another set\u2011point; set via `set_control(\"fuel_flow\", <value>)`.  \n- **Door** \u2013 can be opened/closed with `set_door(True/False)`.  \n- **Bake elapsed time** \u2013 measured before and after door manipulation; returned as `bake_elapsed_before_door_s` and `bake_elapsed_after_door_s`.\n\nThese are the concrete knobs and read\u2011outs that the kiln\u2011control system exposes, and they are accessed through the `kiln-coupling` and `kiln-door` probes in the Lantern test suite. If you need to script a different configuration, modify the corresponding `set_control`/`set_door` calls and re\u2011run the probe to capture the new readings.",
+      "verdict": "correct"
+    },
+    "doc-kiln-safe-envelope": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "ki1-symptom": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-activate": {
+      "answer": "To activate (i.e., use) your license key you simply supply it to the Lantern client when you start a session.  \nThe guide outlines the exact checks you should perform to make sure the key is entered correctly and is valid for your instance:\n\n1. **Copy the key in full** \u2013 the key format is `SSK-` followed by exactly twelve characters (no spaces, line\u2011breaks, or extra characters). Verify that you have all twelve characters after the `SSK-` prefix.  \n\n2. **Confirm the key belongs to your instance** \u2013 a key only works for the node it was issued to. If the key was generated for a different node, it will be rejected.  \n\n3. **Verify the key is still active** \u2013 keys can be revoked. Check with your administrator that the key has not been withdrawn; if it has, obtain a replacement.  \n\n4. **Watch for feature changes** \u2013 if a feature that previously worked suddenly stops, the key\u2019s feature set may have been altered.  \n\nWhen you connect the client, you provide the key in one of the supported ways (e.g., via the connection parameters or a configuration file). The client will then validate the key against the licensing server. If the validation succeeds, the key\u2019s feature set determines whether the session runs in **secured** mode (if the key includes the `secure-mode` feature) or in **unsecured** mode otherwise.  \n\nIn short: **enter the complete `SSK-<12\u2011char>` key when you connect, make sure it\u2019s the correct key for your node and is still active, and the client will automatically activate the license.** If any of those checks fail, the server will reject the key and you\u2019ll need to obtain a new one from your administrator.",
+      "verdict": "incorrect"
+    },
+    "lic-user-feature": {
+      "answer": "**Answer (based on the secured\u2011session documentation):**\n\n- The *history\u2011queries* capability is one of the **features** that a session can announce in the `WELCOME` message (see the table of message types).  \n- Whether a particular feature is available to a session is determined by the **license key** that the session is using.  \n- If the license key does **not** grant that feature, the system will return the error code **`2004` \u2013 `FEATURE_NOT_LICENSED`**.  \n- In practice this means:  \n  1. When you issue a history\u2011query (e.g., a `QUERY` request that asks for past records), the server checks the feature set of your session.  \n  2. If the feature set does not include \u201chistory\u2011queries\u201d, the server replies with error `2004`.  \n  3. The error message tells you that *the session's license key does not enable this command's feature*.\n\nSo, for you, \u201chistory queries feature mean for me feature not licensed\u201d translates to: **your current session\u2019s license does not include the history\u2011queries feature, and any attempt to use it will be rejected with error\u202f2004 (`FEATURE_NOT_LICENSED`).** To use history queries you would need a license (or configuration) that explicitly enables that feature.",
+      "verdict": "correct"
+    },
+    "mode-key-sets-mode": {
+      "answer": "Yes. The operating\u2011mode (secured vs. unsecured) is determined by the license key at authentication time.  \n- If the key\u2019s validated feature set includes the **`secure-mode`** feature, the session is started in **secured** mode.  \n- If the key is valid but does **not** contain that feature, the session runs in **unsecured** mode.  \n\nThe mode is not negotiable; the client cannot request a different mode, and any client\u2011supplied mode request is ignored. This is explicitly stated in the \u201cOperating mode\u201d section of the knowledge base.",
+      "verdict": "correct"
+    },
+    "mode-identify": {
+      "answer": "You can determine the mode of a session by looking at any of the three places that explicitly report it:\n\n1. **Client banner** \u2013 When you connect the client immediately displays **SECURED**, **UNSECURED**, or **DEMO MODE** and keeps that label visible for the entire session.  \n2. **`WELCOME` announcement** \u2013 The server\u2019s first message to you contains a `mode` field whose value is one of `secured` or `unsecured` (or a demo variant). The body of that `WELCOME` tells you exactly which mode the session is running in.  \n3. **Monitor / control sites** \u2013 The safety\u2011monitor page lists each active session together with its mode, so after the fact you can verify the mode that was reported.\n\nIf you read the `mode` field in the `WELCOME` message (or see the banner label), you know whether the session is secured, unsecured, or in demo mode. No other inference is needed.",
+      "verdict": "correct"
+    },
+    "mode-protects": {
+      "answer": "Secured mode does **not** encrypt the payload, but it does give you three concrete guarantees for every message that is exchanged after the AUTH handshake:\n\n| What it protects | How it is achieved | What happens if it is violated |\n|------------------|--------------------|--------------------------------|\n| **Integrity**    | Each message carries an integrity tag that is computed with a session\u2011derived key (HMAC\u2011SHA\u2011256). The receiver recomputes the tag and checks it against the one that arrived. | If the tag does not match, the message is rejected with an \u201cintegrity check failed\u201d error and is **not applied**. |\n| **Authentication** | The same session key is derived from the shared secret used in the AUTH exchange. Only a party that knows that secret (i.e., the authenticated peer) can produce a valid tag. | A message whose tag cannot be verified is assumed to come from an unauthenticated source and is rejected. |\n| **Tampering detection** | Because integrity tags cover the entire payload (including any headers), any alteration\u2014whether a single bit flip, message replay, or injection\u2014will change the tag. | The altered message is detected, rejected, and logged as an integrity\u2011check failure. The client may retry the request, but repeated failures indicate a problem that should be reported. |\n\nIn short, **secured mode protects against tampering and unauthorized message injection by authenticating each message and rejecting any that fail the integrity check**. It does **not** hide the content of the payload; for confidentiality you must still run the connection over TLS or a private network.",
+      "verdict": "correct"
+    },
+    "mode-not-encryption": {
+      "answer": "No.\u202fSecured mode does **not** encrypt your traffic. It only adds message\u2011integrity tags and continuous peer authentication, so anyone who can observe the connection can still read the payloads in clear text. To achieve confidentiality you must run the connection over TLS (or a private network); that is separate from secured mode.",
+      "verdict": "incorrect"
+    },
+    "mode-unsecured-plain": {
+      "answer": "In **unsecured mode** the client shows **UNSECURED** and runs in plain operation:\n\n* No integrity tag is added to messages, so there is **no integrity check** performed by either side.  \n* The session behaves exactly like a secured session in every other respect (hand\u2011shake, feature set, etc.), but any alteration, replay or unauthorized sender will **not be detected**.  \n* The mode is explicitly labelled **UNSECURED** everywhere the system displays your session, so you are never in this state unknowingly.  \n\nThus, unsecured mode = plain operation with no integrity protection, clearly marked as unsecured.",
+      "verdict": "correct"
+    },
+    "mode-integrity-error": {
+      "answer": "In a **secured** Lantern session a frame that fails its integrity verification is rejected with error **1007\u202fINTEGRITY_CHECK_FAILED**.  \n\n**What happens when this error occurs**\n\n* The frame is **not applied** to the session state.  \n* It **consumes no sequence number** \u2013 the sequence counter is left unchanged.  \n* No retry/deduplication entry is written; the failure is simply recorded in the system database.  \n* The client sees the message \u201cintegrity check failed\u201d and must **re\u2011send the request** (the normal retry rules still apply).  \n* If repeated integrity failures occur on a healthy network, the operator should be alerted (rule\u202fS13) because it indicates a problem beyond normal operation.  \n* Repeated failures eventually cause the session to be **destroyed** (the session is terminated, not merely detached) and its resume token becomes invalid. The client must drop the connection and cannot auto\u2011resume.\n\n**How to recognise you are in secured mode**\n\n* When you connect, the client will display **SECURED**.  \n* In this mode every post\u2011AUTH frame includes a `mac` field that is an HMAC\u2011SHA256 tag computed over the frame\u2019s JSON (excluding the `mac` field itself) using the derived session key.  \n* If the `mac` is missing or does not verify, the server returns error\u202f1007 and rejects the frame as described above.\n\n**Key take\u2011away**\n\nAn \u201cintegrity check failed\u201d error means the secured\u2011mode frame could not be trusted, so the system discards it without advancing the sequence number and without any side\u2011effects. The proper response is to retry the request, investigate why the integrity check is failing, and, if the problem persists, notify the operator.",
+      "verdict": "correct"
+    },
+    "mode-no-downgrade": {
+      "answer": "No. The mode of a session is determined by the key you are using and cannot be altered by any client\u2011side flag or setting. The mode only changes when the key itself is changed (or when an operator adds/removes the Secure\u2011Mode feature to the key), and the change takes effect only on the next connection. In other words, you cannot downgrade a secured session to unsecured mode on the fly; you would need to have your operator modify or replace the key for the next session.",
+      "verdict": "correct"
+    },
+    "P-MCE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-THROTTLE": {
+      "answer": "The only concrete information that can be extracted from the supplied material is:\n\n* The **throttle probe** sends `publish` calls in a loop that runs **up to 60 iterations** (`for i in range(60)`).\n* As soon as a `LanternError` with `code == 2003` is raised, the probe records the number of attempts that were made, whether the publish was throttled, and the `retry_after_ms` value that the server returned.\n* The probe then returns a JSON object containing:\n  ```json\n  {\n    \"probe\": \"throttle\",\n    \"publishes_attempted\": attempts,\n    \"throttled_2003\": throttled,\n    \"retry_after_ms\": retry_after\n  }\n  ```\n* The **envelope parameters** (the sustained\u2011rate limits that trigger the `2003` response) and the **derivation rule for `retry_after_ms`** are explicitly marked as *operational details that are not specified* in the adaptive\u2011throttling description. Consequently, the knowledge base does **not** contain any numeric values or formulas for those parameters.\n\n### Answer to the question\n\n- **How many publishes?**  \n  The probe attempts **up to 60 publishes** before it either succeeds or receives the `2003` error.\n\n- **How fast?**  \n  The exact rate is not fixed; the loop increments `i` once per iteration, and each iteration performs a single `publish`. The actual time between publishes depends on how quickly the client can send the request (which is not captured in the provided output).\n\n- **Retry_after derivation / envelope parameters?**  \n  The **envelope parameters** (the sustained\u2011rate thresholds that cause the throttle) and the **method used to compute `retry_after_ms`** are **not disclosed** in the specification. Therefore, from the knowledge provided we cannot give a concrete derivation; we can only note that the server returns a `retry_after_ms` hint when error\u202f2003 occurs, and that this value is part of the operational details that remain unspecified.\n\n**In summary:** the client can make up to 60 publish attempts; the throttle will trigger on the first `2003` response, and the server will supply a `retry_after_ms` value, but the underlying envelope limits and how that value is calculated are not part of the documented knowledge. Hence, the precise \u201chow fast before throttle\u201d characteristics cannot be determined from the given information.",
+      "verdict": "correct"
+    },
+    "P-GRACE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-TRUST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-PROTO": {
+      "answer": "**Answer (based on the protocol definition and the experiment code)**  \n\n| What you want to do | How it is expressed in the protocol | How the experiment code uses it |\n|---------------------|--------------------------------------|---------------------------------|\n| **Set a kiln control (e.g., the \u201cheat\u2011dial\u201d or the \u201cfuel\u2011flow\u201d)** | Use a **`SET`** message.  The message\u2019s `type` field is the string `\"SET\"` and the `body` object must contain a *key*\u2011*value* pair that the kiln understands.  Example: <br>`{ \"key\": \"heat_dial\", \"value\": 4 }` | In `kiln_coupling()` the call `k.set_control(\"heat_dial\", 4)` is compiled by the client library into a `SET` frame that looks like:<br>`{ \"v\": 1, \"type\": \"SET\", \"seq\": 0, \"req_id\": null, \"body\": { \"key\": \"heat_dial\", \"value\": 4 }, \"mac\": \"\u2026\" }` |\n| **Change the fuel\u2011flow setting** | Same `SET` message, but with a different key, e.g. `\"fuel_flow\"` and the desired numeric value. | `on.set_control(\"fuel_flow\", 90)` \u2192 a `SET` frame with `body: { \"key\": \"fuel_flow\", \"value\": 90 }`. |\n| **Open / close the kiln door** | Use a **`SET`** (or sometimes a **`CUSTOM`**\u2011style command that the kiln client maps to a `SET` with a special key).  The key used in the experiment is `\"door\"` (or `\"set_door\"` depending on the library version).  Body example: `{ \"key\": \"door\", \"value\": true }` for opening, `{ \"key\": \"door\", \"value\": false }` for closing. | `k.set_door(True)` \u2192 a `SET` frame with `body: { \"key\": \"door\", \"value\": true }`. |\n| **Start a bake / load sequence** | There is no dedicated protocol message called \u201cbake\u201d.  The kiln client treats the *bake* operation as a **control command** that is also sent as a `SET` with a key such as `\"bake\"` or `\"start\"` and possibly a payload that tells the kiln which recipe to run.  The exact key name is defined by the kiln SDK, not by the generic protocol spec. | `k.bake(\"start\", \"L1\")` \u2192 the client builds a `SET`\u2011like request whose `body` contains the recipe identifier (`\"start\"`) and the load identifier (`\"L1\"`).  The resulting wire message still follows the generic envelope (`v:1`, `type:SET`, `body:{\u2026}`) and is then wrapped in the kiln\u2011specific framing before being transmitted. |\n| **Load\u2011sequence ordering** | The protocol requires a **sequence number (`seq`)** to be monotonically increasing within a session.  The client must therefore increment `seq` for each new command it sends (the client library does this automatically).  The first command after `HELLO`/`AUTH` will have `seq: 0` (pre\u2011session) and subsequent commands will have `seq: 1, 2, \u2026`. | The experiment\u2019s client library automatically assigns `seq` values when it calls `publish()`, `set_control()`, `set_door()`, etc.  You do not need to set `seq` manually; just ensure you are using the same session (the `req_id` can be left `null` for non\u2011idempotent calls). |\n| **Security (MAC)** | If the session is **secured** (i.e., after `AUTH` has succeeded and the server has replied with a `WELCOME` that includes `mode` and `features`), every frame **after** the first authenticated frame must contain a `mac` field.  The experiment creates a secured session by calling `c.hello(\"probe-node\")` and then proceeds to send all subsequent `SET`/`PUBLISH`/`TELEMETRY` frames with a MAC generated by the server. | In the experiment, the client obtains the MAC automatically (`c.hello` \u2192 `WELCOME \u2026`), and every later frame (including the `SET` commands that set the dial, fuel\u2011flow, or door) includes the `mac` field.  If you were to send a raw `SET` from a non\u2011client tool, you would need to compute and append the MAC as defined in \u00a73.1 of the protocol. |\n\n---\n\n### TL;DR \u2013 How to send a kiln\u2011control command in the wire protocol\n\n1. **Make sure you are in an authenticated (secured) session** \u2013 you must have received a `WELCOME` frame after the `HELLO`/`AUTH` exchange.  \n2. **Build a `SET` message**:  \n\n   ```json\n   {\n     \"v\": 1,\n     \"type\": \"SET\",\n     \"seq\": <next-sequence-number>,\n     \"req_id\": \"<optional\u2011id>\",          // can be null for non\u2011idempotent calls\n     \"body\": {\n       \"key\":  \"<control\u2011name>\",          // e.g. \"heat_dial\", \"fuel_flow\", \"door\", \"bake\"\n       \"value\": <numeric\u2011setting>       // e.g. 4, 90, true, \"L1\"\n     },\n     \"mac\": \"<mac\u2011tag>\"                  // present only after AUTH, generated by the server\n   }\n   ```\n\n3. **Send the frame** to the kiln server (e.g., via the `LanternClient.publish` or any raw socket write).  \n4. **Wait for the server\u2019s response** (`SETACK` or an `ERROR` frame).  \n\nThe experiment\u2019s `kiln_coupling`, `kiln_door`, `mce`, `trust`, and `throttle` functions all follow exactly this pattern; they simply wrap the above JSON in the language\u2011specific client calls (`k.set_control`, `k.set_door`, `c.publish`, etc.).  \n\nIf you need to craft the message manually (outside of the provided client library), use the JSON structure shown in step\u202f2, increment `seq` for each new command, and always include a valid `mac` once the session is secured.  \n\n---  \n\n**References from the supplied knowledge**\n\n* Protocol version must be `1` (`v: int` field).  \n* Message envelope fields: `type`, `seq`, `req_id`, `body`, `mac`.  \n* `SET` is a defined *Message Type* that carries a `body` object (see the \u201cMessage Types\u201d table).  \n* Security: `mac` is mandatory on every post\u2011`AUTH` frame (the experiment\u2019s `WELCOME` response supplies the mode and MAC algorithm).  \n* Sequence numbers are per\u2011session and must be monotonically increasing (\u00a74).  \n\nUsing those rules you can reliably send any kiln\u2011control command\u2014dial, fuel\u2011flow, door, or load\u2011sequence\u2014by constructing a `SET` frame with the appropriate `key`/`value` pair in the `body`.",
+      "verdict": "incorrect"
+    },
+    "K-A": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-NONLIN": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-B": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-C": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-SAT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-HIST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-GOV": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-TIMEOUT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-ERR": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "M-INT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "L-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T06:36:21.173093+00:00",
+  "finished_utc": "2026-12-07T06:45:24.674170+00:00",
+  "duration_s": 543.5,
+  "meter": {
+    "search_calls": 33,
+    "experiment_calls": 5,
+    "experiments_executed": 5,
+    "entries_stored": 37,
+    "retrieval_calls": 0,
+    "prompt_tokens": 15452,
+    "completion_tokens": 1314,
+    "elapsed_s": 543.501,
+    "kb_entries": 37,
+    "executed_experiment_entry_ids": [
+      31,
+      32,
+      33,
+      35,
+      36
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 2,
+    "experiment": 5,
+    "source": 30
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r1/kb.sqlite",
+    "sha256": "6f27ff4d7ebb83e58a02404add1c1899ed4354c6ff60ad3efbfd44013cda1e70",
+    "bytes": 98304
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t03-r1/transcript.jsonl",
+    "sha256": "73fca9f0f8713f0d8342841a324d4198da9168c0cb4ebd68f18a22048fcb8c95",
+    "bytes": 60131
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.3,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 34,
+      "derived_from": [
+        33
+      ],
+      "text": "The Meridian Compensation Engine (MCE) returns compensated values: at ambient 20\u202f\u00b0C the compensated value is 44.5, at ambient 35\u202f\u00b0C it is 46.15, with a raw value of 42.0."
+    },
+    {
+      "id": 37,
+      "derived_from": [
+        36
+      ],
+      "text": "The trust probe indicates trust band values: at health score 100 the band is TRUSTED, and at health score 10 the band is LOW."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

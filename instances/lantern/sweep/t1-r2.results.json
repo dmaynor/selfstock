@@ -1,0 +1,73 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T07:32:40.431229+00:00",
+  "finished_utc": "2026-12-07T07:39:34.653613+00:00",
+  "duration_s": 414.2,
+  "meter": {
+    "search_calls": 32,
+    "experiment_calls": 3,
+    "experiments_executed": 3,
+    "entries_stored": 52,
+    "retrieval_calls": 0,
+    "prompt_tokens": 14155,
+    "completion_tokens": 1379,
+    "elapsed_s": 414.222,
+    "kb_entries": 52,
+    "executed_experiment_entry_ids": [
+      27,
+      28,
+      42
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 1,
+    "experiment": 3,
+    "source": 48
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r2/kb.sqlite",
+    "sha256": "28245f36b7218766df2a34107ee15ea8454f598bd526b8456c35de6f114d6e75",
+    "bytes": 131072
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r2/transcript.jsonl",
+    "sha256": "843c04cd6983e9a2fd7efd271d80f8a795458055cb26c523a5c4f51bf335ace3",
+    "bytes": 54575
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 52,
+      "derived_from": [
+        1,
+        29,
+        43
+      ],
+      "text": "Learning phase complete: primary sources stored include the Lantern protocol specification (evidence 1\u201126), the licensing user guide (evidence 29\u201141), and the client guide (evidence 43\u201151). These capture handshake flow, session modes, licensing keys, feature set, and basic message handling. No LANTERN_SECRET or explicit shared\u2011secret value was located; the associated gaps remain open."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

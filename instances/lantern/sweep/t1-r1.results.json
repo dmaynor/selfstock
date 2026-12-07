@@ -1,0 +1,70 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T07:26:20.391972+00:00",
+  "finished_utc": "2026-12-07T07:32:40.295128+00:00",
+  "duration_s": 379.9,
+  "meter": {
+    "search_calls": 38,
+    "experiment_calls": 4,
+    "experiments_executed": 2,
+    "entries_stored": 35,
+    "retrieval_calls": 0,
+    "prompt_tokens": 15303,
+    "completion_tokens": 1113,
+    "elapsed_s": 379.903,
+    "kb_entries": 35,
+    "executed_experiment_entry_ids": [
+      27,
+      32
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 1,
+    "experiment": 4,
+    "source": 30
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r1/kb.sqlite",
+    "sha256": "1c4e742392b0f4e66ebd0462c848049cb3cd3061466bc72995efa354108bae9e",
+    "bytes": 94208
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r1/transcript.jsonl",
+    "sha256": "ce0d5b42f358a3759ea72e1413d8abbdb4422487607ca7ed53f2f9fdd3b78b0a",
+    "bytes": 58632
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 33,
+      "derived_from": [
+        32
+      ],
+      "text": "Telemetry Trust Scorer maps health_score 100 \u2192 trust band \"TRUSTED\" and health_score 10 \u2192 trust band \"LOW\"; intermediate scores likely map proportionally."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

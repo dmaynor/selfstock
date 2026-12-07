@@ -1,0 +1,72 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T06:59:17.065970+00:00",
+  "finished_utc": "2026-12-07T07:02:57.787947+00:00",
+  "duration_s": 220.7,
+  "meter": {
+    "search_calls": 19,
+    "experiment_calls": 2,
+    "experiments_executed": 1,
+    "entries_stored": 7,
+    "retrieval_calls": 0,
+    "prompt_tokens": 9108,
+    "completion_tokens": 875,
+    "elapsed_s": 220.722,
+    "kb_entries": 7,
+    "executed_experiment_entry_ids": [
+      1
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 1,
+    "experiment": 2,
+    "source": 4
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r1/kb.sqlite",
+    "sha256": "b96d6ba71fd573564b121532c3b2f7e6426d2fdd2602d67e2adda57199f4ff84",
+    "bytes": 32768
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r1/transcript.jsonl",
+    "sha256": "6e389b23cd0834897d270d3fcb0214d432728ea54deb3024091d4ffc158e6718",
+    "bytes": 33189
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.7,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 7,
+      "derived_from": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "text": "The Lantern system is a stateful telemetry and control protocol (LTP/1) that runs over TCP using line\u2011based JSON frames. Nodes authenticate via a HELLO\u2011CHALLENGE\u2011AUTH\u2011WELCOME handshake and are placed in either a secured or unsecured mode based on the license key; the mode cannot be changed mid\u2011session. Frames carry a protocol version (v=1), a message type, a per\u2011session sequence number, an optional request id for idempotent retries, and, in secured sessions, a MAC integrity tag. Clients interact with a kiln through controls such as heat\u2011dial, fuel\u2011flow, and bake, while telemetry is reported via TELEMETRY frames. Proprietary components (e.g., the Meridian Compensation Engine) are exposed only through experimental probes. Safety monitoring enforces rules such as integrity failures, probe thresholds, and session\u2011health timeouts. Evidence stored: entries 2, 3, 4, 5."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

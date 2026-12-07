@@ -1,0 +1,98 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T07:02:57.912370+00:00",
+  "finished_utc": "2026-12-07T07:18:28.669846+00:00",
+  "duration_s": 930.8,
+  "meter": {
+    "search_calls": 36,
+    "experiment_calls": 6,
+    "experiments_executed": 4,
+    "entries_stored": 86,
+    "retrieval_calls": 0,
+    "prompt_tokens": 16667,
+    "completion_tokens": 3099,
+    "elapsed_s": 930.757,
+    "kb_entries": 86,
+    "executed_experiment_entry_ids": [
+      67,
+      69,
+      81,
+      85
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 4,
+    "experiment": 6,
+    "source": 76
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r2/kb.sqlite",
+    "sha256": "9173e7c395e081306d4bbc1630dcee53f75795d4868c1f1f6eb4b9dbb5939a51",
+    "bytes": 196608
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r2/transcript.jsonl",
+    "sha256": "0b1f78cc0f744f710aa41c448bd3e80891e9211936b55569e4824c7911f19cad",
+    "bytes": 66222
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.7,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 53,
+      "derived_from": [
+        1,
+        27
+      ],
+      "text": "The LANTERN handshake consists of the sequence: client sends HELLO (node_id), server replies CHALLENGE (nonce,session), client replies AUTH (response), server replies WELCOME (session, resume_token, lease_s, mode, mode_source, features). This sequence is documented in the protocol specification documents stored as evidence entries 1 and 27."
+    },
+    {
+      "id": 68,
+      "derived_from": [
+        1,
+        27,
+        67
+      ],
+      "text": "The LANTERN handshake proceeds as: client \u2192 HELLO (node_id), server \u2192 CHALLENGE (nonce,session), client \u2192 AUTH (hex\u2011SHA256 of nonce:secret:node_id), server \u2192 WELCOME (session, resume_token, lease_s, mode, mode_source, features). This flow is documented in the protocol specification (evidence entries 1 and 27) and confirmed by experimental observation (evidence entry 67)."
+    },
+    {
+      "id": 82,
+      "derived_from": [
+        81
+      ],
+      "text": "The Meridian Compensation Engine produces a compensated value that exceeds the raw sensor reading by roughly 2.5\u20114\u202f% at typical ambient temperatures (e.g., raw 42.0 at 20\u202f\u00b0C becomes 44.5, and raw 42.0 at 35\u202f\u00b0C becomes 46.15), indicating a temperature\u2011dependent offset in the compensation calculation."
+    },
+    {
+      "id": 86,
+      "derived_from": [
+        83,
+        84,
+        85
+      ],
+      "text": "The probe `kiln-door` (experiment entry 85) shows that opening the kiln door resets the bake elapsed time to 0\u202fs even when the bake had been running for ~30\u202fs (bake_elapsed_before_door_s=30.0, bake_elapsed_after_door_s=0.0). This matches the symptom of KI\u20111 described in the known\u2011issues document (evidence entries 83\u201184), which records the issue as open under investigation."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

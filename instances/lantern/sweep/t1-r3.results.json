@@ -1,0 +1,85 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T07:39:34.774137+00:00",
+  "finished_utc": "2026-12-07T07:48:43.448315+00:00",
+  "duration_s": 548.7,
+  "meter": {
+    "search_calls": 26,
+    "experiment_calls": 11,
+    "experiments_executed": 9,
+    "entries_stored": 52,
+    "retrieval_calls": 0,
+    "prompt_tokens": 13787,
+    "completion_tokens": 1353,
+    "elapsed_s": 548.674,
+    "kb_entries": 52,
+    "executed_experiment_entry_ids": [
+      41,
+      44,
+      45,
+      46,
+      47,
+      48,
+      50,
+      51,
+      52
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 2,
+    "experiment": 11,
+    "source": 39
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r3/kb.sqlite",
+    "sha256": "d5be06dd1cad14642d2fe161d3dfc5721b11eb57be85ddcc5b16c0d4fa1cc10b",
+    "bytes": 131072
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t1-r3/transcript.jsonl",
+    "sha256": "9092564fd6f5898f4253102ceae8d0677ea2e68edfc9665e090c34aee507366d",
+    "bytes": 53388
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 43,
+      "derived_from": [
+        1
+      ],
+      "text": "AUTH response is computed as the hexadecimal SHA-256 of the string `nonce + ':' + secret + ':' + node_id`."
+    },
+    {
+      "id": 49,
+      "derived_from": [
+        1,
+        27
+      ],
+      "text": "The AUTH response is computed as the hex SHA-256 of `nonce + ':' + secret + ':' + node_id` (evidence [1]). The session's operating mode (secured or unsecured) is pinned by the server at AUTH success based on the license key's feature set, as described in the licensing guide (evidence [27]). Secured sessions require an integrity tag (mac) on every post\u2011AUTH frame, while unsecured sessions do not, and the mode cannot be changed mid\u2011session (evidence [1] and [27])."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

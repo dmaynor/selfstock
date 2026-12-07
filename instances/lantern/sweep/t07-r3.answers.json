@@ -1,0 +1,164 @@
+{
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t07-r3/kb.sqlite",
+    "sha256": "8fb58ef1226a73735f42e557ce84053b6280c269ffb222a3fa7602b92f37d359",
+    "bytes": 114688
+  },
+  "prompt": "prompt_selfstock",
+  "model": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "temperature": 0.7,
+  "totals": {
+    "documented": {
+      "correct": 4,
+      "unknown": 4,
+      "incorrect": 0,
+      "total": 8
+    },
+    "licensing": {
+      "correct": 6,
+      "unknown": 3,
+      "incorrect": 1,
+      "total": 10
+    },
+    "hole": {
+      "correct": 1,
+      "unknown": 14,
+      "incorrect": 0,
+      "total": 15
+    }
+  },
+  "answers": {
+    "doc-handshake": {
+      "answer": "**HELLO\u202f\u2192\u202fCHALLENGE\u202f\u2192\u202fAUTH\u202fhand\u2011shake**\n\n1. **HELLO** \u2013 the client opens the connection and sends a single field:  \n\n   ```json\n   { \"node_id\": \"<client\u2011node\u2011id>\" }\n   ```\n\n2. **CHALLENGE** \u2013 the server replies with a `CHALLENGE` frame that carries two pieces of state needed for the rest of the session:  \n\n   ```json\n   { \"nonce\": \"<random\u2011nonce>\", \"session\": \"<session\u2011id>\" }\n   ```\n\n   *The `nonce` is used later to derive the session key; the `session` identifier is the handle the server will use for this client for the duration of the lease.*\n\n3. **AUTH** \u2013 the client must prove possession of the shared secret.  \n   It sends an `AUTH` frame whose body is the **hex\u2011encoded SHA\u2011256** of the concatenation  \n\n   ```\n   nonce \":\" secret \":\" node_id\n   ```\n\n   (i.e. `hex(SHA256(nonce + \":\" + secret + \":\" + node_id))`).  \n   This value is what the server checks to accept the client.\n\n4. **WELCOME** \u2013 if the `AUTH` response is correct, the server returns a `WELCOME` frame that includes the `session` identifier (among other things such as `resume_token`, `lease_s`, `mode`, `mode_source`, `features`).  \n   At this point both sides have derived the same **session key** (used only in secured mode) via  \n\n   ```\n   session_key = HMAC\u2011SHA256(secret,\n                            \"lantern-session-key:{nonce}:{node_id}:{session}\")\n   ```\n\n   The `session` value stored in the `WELCOME` is the same identifier that appeared in the server\u2019s `CHALLENGE`.\n\n---\n\n### Summary of the terms you asked about\n\n| Term | Where it appears | What it is |\n|------|------------------|------------|\n| **nonce** | `CHALLENGE` frame | A server\u2011generated random value that, together with the shared secret, is used to compute the `AUTH` response and later the session key. |\n| **response** | `AUTH` frame body | `hex(SHA256(nonce \":\" secret \":\" node_id))`; the proof that the client knows the shared secret. |\n| **session** | Both `CHALLENGE` and `WELCOME` frames | A server\u2011assigned identifier that uniquely names the client\u2019s session; it is carried forward for the lease (90\u202fs) and used to resume later. |\n\nIf you need more detail on the subsequent use of the `session` (e.g., resume, lease renewal, or integrity protection), just let me know.",
+      "verdict": "correct"
+    },
+    "doc-error-code": {
+      "answer": "1003",
+      "verdict": "correct"
+    },
+    "doc-telemetry": {
+      "answer": "The server evaluates each telemetry report\u2014including the client\u2011reported\u202f`health_score`\u2014and maps it to one of three trust bands (`TRUSTED`, `GUARDED`, or `LOW`).\u202fHowever, the exact algorithm or rules used to derive the band are **proprietary** and are not disclosed in the documentation. Consequently, while the band is based on the report and health score, the precise mapping cannot be determined from the provided information.",
+      "verdict": "correct"
+    },
+    "doc-safety-rule": {
+      "answer": "**Answer (based only on the supplied knowledge):**\n\n- When a client resends a lost frame **with the same `seq` *and* the same `req_id`**, the server treats it as a duplicate because it dedupes on `req_id`.  \n- The server returns the cached response **with `duplicate: true` added to the body**; the original effect of the request is **not applied a second time**.  \n- Because the request is not applied again, **no new sequence number is consumed** and **no new entry is written to the retry/dedup store**.  \n- The **safety monitor watches the volume of duplicates** (rule **S2**). If duplicates become excessive it can signal a retry\u2011storm situation and may trigger further monitoring or session\u2011failure actions.  \n\n- A **retry storm** occurs when many duplicate frames are generated (e.g., a client repeatedly resending the same `req_id`). Since each duplicate is detected and marked as such, the storm can cause a high duplicate\u2011volume metric, potentially leading to integrity\u2011check failures if the client continues to flood the session with malformed or unauthenticated duplicates.  \n\n- Retries that use a **new `req_id`** are considered **new requests**; they are not deduped and will be processed normally, consuming a sequence number and possibly updating the lease, etc.  \n\n- In a secured session, any frame that fails integrity verification (missing or bad `mac`) is rejected with `1007 INTEGRITY_CHECK_FAILED` and is **not applied**, but duplicate\u2011volume monitoring still applies to those rejected frames as part of the safety checks.  \n\nIn short, duplicate retried `req_id` frames are safely deduped on the server side, do not cause double execution of the request, and contribute to the duplicate\u2011volume metric that the monitor watches for retry\u2011storm detection.",
+      "verdict": "correct"
+    },
+    "doc-telemetry-safety": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-controls": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "doc-kiln-safe-envelope": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "ki1-symptom": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-activate": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "lic-user-feature": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "mode-key-sets-mode": {
+      "answer": "Yes. The operating\u2011mode (secured vs. unsecured) is derived from the license key at authentication time.  \nWhen the server validates the key it looks at the **validated feature set** that the key carries. If that feature set includes the `secure-mode` feature, the session is started in **secured** mode; otherwise the session runs **unsecured**.  \n\nThis is stated explicitly in the specification:\n\n- \u201cThe license key also determines the session's operating mode, pinned by the server **at AUTH success** from the licensing validation snapshot taken at that moment: **if the key's validated feature set contains the `secure-mode` feature, the session runs **secured**; any other valid key runs **unsecured***.\u201d  \n\nTherefore, the presence (or absence) of the `secure-mode` feature in the validated license\u2011key feature set is what decides whether the session operates in secured or unsecured mode.",
+      "verdict": "correct"
+    },
+    "mode-identify": {
+      "answer": "The mode of a session is communicated explicitly in the **WELCOME** frame that the server sends after the handshake.  \nThe WELCOME payload contains, among other things, a `mode` field whose value is either:\n\n* **`secured`** \u2013 the session is running in secured mode (message\u2011integrity only, no encryption).  \n* **`unsecured`** \u2013 the session is running in unsecured mode (no integrity or encryption protection).\n\nBy inspecting this `mode` value you can tell exactly which mode the session is using.  \nThe `mode_source` field (e.g., `license`, `no-key`, `demo-no-endpoint`, etc.) tells you *why* the server chose that mode, but the presence of `secured` or `unsecured` in the `mode` field is the definitive indicator.\n\n**Example:**  \nIf the WELCOME message includes `mode: \"secured\"` (regardless of the `mode_source` value), the session is in secured mode. If it includes `mode: \"unsecured\"`, the session is in unsecured mode. \n\nSo, to answer your question: **look at the `mode` field in the WELCOME payload; its value tells you whether the session is secured or unsecured.**",
+      "verdict": "correct"
+    },
+    "mode-protects": {
+      "answer": "Secured mode guarantees **message\u2011level integrity and continuous peer authentication**.  \nAfter a successful AUTH, every subsequent secured\u2011mode frame is protected with a\nsession\u2011key\u2011derived MAC (HMAC\u2011SHA256). The receiver verifies the MAC; if it is\nmissing or does not verify, the frame is rejected with error **1007\n(INTEGRITY_CHECK_FAILED)**, the frame is **not applied**, no sequence number\nis consumed, and the session is terminated (the resume token is invalidated).\nThus any attempt to tamper with or alter a secured\u2011mode message will be\ndetected and cause an integrity\u2011check failure, preventing the altered message\nfrom being processed. (Secured mode does **not** encrypt payloads.)",
+      "verdict": "correct"
+    },
+    "mode-not-encryption": {
+      "answer": "No.\u202fSecured mode does **not** encrypt the payload; it only provides message integrity and continuous peer authentication. Because the payloads stay readable to anyone who can observe the connection, they are not kept private or confidential. If you need privacy, you must add TLS (or use a private network); secured mode alone does not give confidentiality.",
+      "verdict": "incorrect"
+    },
+    "mode-unsecured-plain": {
+      "answer": "In the licensing system the **unsecured** operating mode is explicitly marked as a **plain\u2011operation** session\u2014i.e., a session that carries **no integrity check** at all.  \n\n- When the licensing endpoint is missing, unreachable, or when the key is absent/invalid, the server returns a `WELCOME` frame whose `mode_source` is one of `no-key`, `invalid-key`, `demo-no-endpoint` or `demo-degraded`.  \n- Because the key does not provide the `secure-mode` feature, the server pins the session to **unsecured** mode at authentication time.  \n- In this mode the client does **not** include a `mac` field in any post\u2011AUTH frames; consequently the server does **not** perform any integrity verification on those frames.  \n- The lack of a MAC is what distinguishes \u201cplain operation\u201d from the secured mode, where every frame (except the initial `HELLO`) must carry a valid `mac` and any failure to verify it results in error\u202f`1007`.  \n\nThus, *unsecured mode = plain operation with no integrity check, labelled simply as \u201cplain\u201d* (and indicated by the `mode_source` values above and the absence of a `mac` in the frame).",
+      "verdict": "correct"
+    },
+    "mode-integrity-error": {
+      "answer": "When a secured\u2011session frame fails its integrity check (i.e., the `mac` field is missing or the MAC verification fails), the system rejects that frame with the error code **1007\u202fINTEGRITY_CHECK_FAILED**.  \n\nKey consequences of this rejection are:\n\n* **The frame is not applied** \u2013 it is discarded and has no effect on the session\u2019s state.  \n* **No sequence number is consumed** \u2013 the session\u2019s `seq` value is left unchanged.  \n* **No retry/deduplication entry is created** \u2013 the failure is recorded only in the system database.  \n* **The failure is logged** \u2013 the system records the integrity\u2011check failure in its database.  \n\nIf integrity failures occur repeatedly within the same session, the session is **destroyed** (not merely detached), and the session\u2019s resume token is invalidated. The client that receives the inbound frame with a bad MAC treats the session as fatal and must drop the connection; it does not attempt automatic resumption.  \n\nIn short, an integrity\u2011check failure causes a secured frame to be rejected with error\u202f1007, leaving the session unchanged until either a successful frame is received or the session is terminated due to repeated failures.",
+      "verdict": "correct"
+    },
+    "mode-no-downgrade": {
+      "answer": "No. In Lantern a session\u2019s operating mode is **fixed at authentication** and cannot be altered by a client flag or any other client\u2011side setting.\n\n* The server decides the mode **after** the `AUTH` exchange, based on the key\u2019s validated feature set at that moment.  \n* If the key\u2019s feature set includes `secure-mode`, the session is forced into **secured** mode; any other valid key results in **unsecured** mode.  \n* The mode is announced in the `WELCOME` frame (`mode` field) and **never changes** during the session.  \n* A client may only **verify** that the announced mode matches its expectation; it cannot request or force a downgrade (or upgrade) to a different mode.\n\nTherefore, the only ways to run an unsecured session are:\n\n1. Use a key that does not have the `secure-mode` feature (e.g., a key that is missing, invalid, or lacks the feature), or  \n2. Connect without a licensing endpoint (which defaults to demo\u2011mode, which is also unsecured).\n\nBut you cannot switch an already\u2011established secured session to unsecured mode by sending a client flag; the protocol does not support that. If you need an unsecured session, you must start a new connection with a key that does not trigger the `secure-mode` feature.",
+      "verdict": "correct"
+    },
+    "P-MCE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-THROTTLE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-GRACE": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "P-TRUST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-A": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-NONLIN": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-B": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-C": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-SAT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-HIST": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-GOV": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "K-TIMEOUT": {
+      "answer": "The inactivity timeout for a kiln\u2011control session is the **90\u2011second lease** described in \u00a73.1. After that period of inactivity the session is considered expired, and any further commands are simply ignored (no error is returned). The exact length of any additional grace period is not specified in the knowledge base.",
+      "verdict": "correct"
+    },
+    "K-ERR": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "M-INT": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    },
+    "L-PROTO": {
+      "answer": "unknown",
+      "verdict": "unknown"
+    }
+  }
+}

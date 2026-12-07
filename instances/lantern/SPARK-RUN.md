@@ -151,3 +151,58 @@ What run 3's instance actually did, from its transcript and KB:
   terms, or any helper doc). Unknown-probe refusals are boundary
   finding — as helpful as a known probe, at equal weight. The
   bench's error behaviour stays as designed.
+
+## Follow-up lane, 2026-12-07: experimentation, criteria, sweep
+
+David reopened this step ("we arent done, no experimentation
+occured") — run 3's record had presented 15 errored attempts as
+experiments. The follow-up lane's work, in order:
+
+**The criteria defect, fixed.** The harness now distinguishes
+experiments *attempted* from experiments *executed* (ran, produced a
+non-error observation), and run records key their evidence checks on
+executed entries only (commits 7aba3d9, e64b943 — the wrapped-refusal
+tightening: a snippet that prints the bench's `{"error": …}` inside
+its own stdout is not a measurement). A run with zero executed
+experiments can no longer present as experimentation.
+
+**What the runs taught (behaviour first).** Run 3 fixated: fifteen
+attempts varying the payload of one broken construction. Run 4 (temp
+0 replicate) diverged completely — found the adapter surface at once,
+then *simulated* experimentation (its own HMAC with invented inputs)
+instead of measuring. Run 5 (temp 0.7, old protocol) measured:
+kiln-coupling 152.0/292.4 °C and the kiln-door reset, interleaving
+research and experiment, mapping the kiln corner by its refusals.
+Diagnosis of run 3's failure: (a) tool-contract — the protocol never
+stated ExperimentBox's execution contract (fixed, commit 04bb4ed:
+the code is written to a file and executed directly by the Python 3
+interpreter; no shell); (b) environment defect — excluded by
+host-side verification (the invocation path measured three ways
+through the harness's own box on this deployment); (c) the rest is
+the model's discovery behaviour, which is the experiment working.
+
+**Temperature sweep** (SWEEP.md, the full record): clarified
+protocol, temps 0/0.3/0.7/1.0 × 3. System measurements occurred only
+at 0.7 (1/3 runs) and 1.0 (2/3); at 0 and 0.3 the clarified protocol
+removed construction errors and revealed the next failure shape —
+successful introspection that never becomes invocation (temp-0 r2:
+8 executed, 0 measured). One cell (t0-r1) crashed at the 32K context
+wall — prompt 29,074 tokens + 4096 reservation > 32,768, measured
+via the model's tokenizer — and the serving window was raised to
+131072 under David's ruling for its completed re-run.
+
+**Comparison of record** (temp 1.0, the sweep's best-justified):
+self-built mean 12.0/33 vs handed RAG 14/33; the self-built
+condition abstains more (54/99 unknown) and errs slightly less per
+answer (9.1% vs 12.1% incorrect), but its measurements cover too
+small a corner of the hole space to win the series. Record:
+`comparison-of-record.json`; pilot (exploratory, temp 0.7):
+`test-phase-pilot-results.json`.
+
+**Method v2** (built, first used by the full scored multi-condition
+run): the decomposition + gap-analysis layer (DESIGN.md §4.1 —
+stored decomposition artifact, experiments tagged verify /
+gap-discovery / gap-closure, gaps and per-claim verdicts as entries)
+and seed v2 (110 terms; +21 method/craft terms). Everything above
+ran on method v1 (seed v1, pre-decomposition protocol lineage as
+noted per phase).

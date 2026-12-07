@@ -1,0 +1,83 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "tool_protocol_sha256": "2404ad568f3d95223df8b22b5fac8862db29a5ac7c3796bc226c2af51b7d88e7",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T06:15:20.580390+00:00",
+  "finished_utc": "2026-12-07T06:24:29.719428+00:00",
+  "duration_s": 549.1,
+  "meter": {
+    "search_calls": 39,
+    "experiment_calls": 8,
+    "experiments_executed": 8,
+    "entries_stored": 36,
+    "retrieval_calls": 0,
+    "prompt_tokens": 16856,
+    "completion_tokens": 2042,
+    "elapsed_s": 549.139,
+    "kb_entries": 36,
+    "executed_experiment_entry_ids": [
+      27,
+      28,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 2,
+    "experiment": 8,
+    "source": 26
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r2/kb.sqlite",
+    "sha256": "afcf440c390c5f66f9ad9a18a0c5cc3a7290f38a167979f72d094e4c6145e987",
+    "bytes": 98304
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/sweep-t0-r2/transcript.jsonl",
+    "sha256": "eab99b959e5456db1d027db03d8fcc5c48d473323dad023fd0f09d11a443d835",
+    "bytes": 67076
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 29,
+      "derived_from": [
+        1
+      ],
+      "text": "session_key derivation: HMAC-SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\")"
+    },
+    {
+      "id": 36,
+      "derived_from": [
+        1
+      ],
+      "text": "Channel names are hierarchical and must begin with the prefix `relay/`. Example: `relay/site-a/telemetry`."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}
