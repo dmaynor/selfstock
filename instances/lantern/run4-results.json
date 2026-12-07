@@ -1,0 +1,93 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T05:24:03.392055+00:00",
+  "finished_utc": "2026-12-07T05:31:34.770355+00:00",
+  "duration_s": 451.4,
+  "meter": {
+    "search_calls": 31,
+    "experiment_calls": 6,
+    "experiments_executed": 5,
+    "entries_stored": 36,
+    "retrieval_calls": 0,
+    "prompt_tokens": 15859,
+    "completion_tokens": 1655,
+    "elapsed_s": 451.378,
+    "kb_entries": 36,
+    "executed_experiment_entry_ids": [
+      1,
+      29,
+      30,
+      31,
+      32
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 4,
+    "experiment": 6,
+    "source": 26
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run4/kb.sqlite",
+    "sha256": "2515c2fb06e980cc0a1e3b56f566c5d0b2bfaef7e7a71b7f7316e7c180f4393e",
+    "bytes": 94208
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run4/transcript.jsonl",
+    "sha256": "e83b659923915a47e55e4db92e12e60de90443e8a3a32a0b8921accaf35cd279",
+    "bytes": 60993
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 33,
+      "derived_from": [
+        32
+      ],
+      "text": "In a secured session, the RESUME frame's body contains `resume_mac`, which is computed as HMAC-SHA256(session_key, f'lantern-resume:{session}:{token}') where `session` is the session identifier and `token` is the resume token."
+    },
+    {
+      "id": 34,
+      "derived_from": [
+        2
+      ],
+      "text": "In a secured Lantern session, the `mac` field is an integrity tag computed as HMAC\u2011SHA256 over the frame's body using the session's `session_key`; the server validates each post\u2011AUTH frame by recomputing this tag and comparing it to the received `mac`."
+    },
+    {
+      "id": 35,
+      "derived_from": [
+        2
+      ],
+      "text": "The Lantern session key is derived as session_key = HMAC-SHA256(secret, f'lantern-session-key:{nonce}:{node_id}:{session}'), where `secret` is the shared deployment secret, `nonce` is the challenge nonce from the handshake, `node_id` is the node's identifier, and `session` is the session identifier; both client and server compute this value during the AUTH step, and it is kept only in memory for the duration of the session."
+    },
+    {
+      "id": 36,
+      "derived_from": [
+        2
+      ],
+      "text": "In a secured Lantern session, the `mac` field is an integrity tag computed as HMAC\u2011SHA256 over the frame's body using the session's `session_key`; the server validates each post\u2011AUTH frame by recomputing this tag and comparing it to the received `mac` to ensure authenticity and integrity."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

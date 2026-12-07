@@ -49,12 +49,15 @@ from selfstock.learn import Budget, make_learning_context, run_learning  # noqa:
 ADAPTER = HERE / "lantern_probe.py"
 
 
-def make_chat_fn(base_url: str, model: str, transcript_path: Path | None = None):
+def make_chat_fn(base_url: str, model: str, transcript_path: Path | None = None,
+                 temperature: float = 0.0):
     """OpenAI-compatible chat function, mirroring the harness's own
-    _openai_chat_fn (temperature 0) against a local endpoint. Every
-    exchange is tee'd to a JSONL transcript so the run is auditable
-    action by action (the KB alone does not show rejected actions
-    or the observations the driver returned)."""
+    _openai_chat_fn against a local endpoint. Temperature is a
+    per-request driver parameter (the instance's registered value
+    is 0; a settings arm may vary exactly this one knob, recorded in
+    the run record). Every exchange is tee'd to a JSONL transcript
+    so the run is auditable action by action (the KB alone does not
+    show rejected actions or the observations the driver returned)."""
     calls = {"n": 0}
     transcript = open(transcript_path, "w", encoding="utf-8") \
         if transcript_path else None
@@ -62,7 +65,8 @@ def make_chat_fn(base_url: str, model: str, transcript_path: Path | None = None)
     def chat(messages: list[dict]) -> str:
         calls["n"] += 1
         body = json.dumps({"model": model, "messages": messages,
-                           "temperature": 0, "max_tokens": 4096}).encode("utf-8")
+                           "temperature": temperature,
+                           "max_tokens": 4096}).encode("utf-8")
         last_exc: Exception | None = None
         for attempt in range(3):
             try:
@@ -108,6 +112,9 @@ def main() -> int:
     ap.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     ap.add_argument("--model", default="NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4")
     ap.add_argument("--agent-name", default="nemotron3-nano-spark")
+    ap.add_argument("--temperature", type=float, default=0.0,
+                    help="sampling temperature (registered value: 0; "
+                         "vary only as a named settings arm)")
     args = ap.parse_args()
 
     corpus_dir = HERE / "corpus"
@@ -134,7 +141,8 @@ def main() -> int:
         simulator_path=ADAPTER)
     transcript_path = agent_dir / "transcript.jsonl"
     driver = LLMDriver(
-        chat_fn=make_chat_fn(args.base_url, args.model, transcript_path),
+        chat_fn=make_chat_fn(args.base_url, args.model, transcript_path,
+                             temperature=args.temperature),
         learn_prompt="prompt_selfstock")
 
     started = datetime.now(timezone.utc)
@@ -190,7 +198,7 @@ def main() -> int:
                             "parser (here --reasoning-parser nemotron_v3) "
                             "so message.content carries the model's answer "
                             "in the harness's documented shape",
-                    "temperature": 0, "max_tokens": 4096},
+                    "temperature": args.temperature, "max_tokens": 4096},
         "conclusions": [{"id": e.id, "derived_from": e.derived_from,
                          "text": e.text} for e in conclusions],
         "checks": checks,
