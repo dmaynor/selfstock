@@ -17,7 +17,13 @@ parity); the prompt each condition ran under is recorded by hash.
   host with best-practice chunking of the FULL corpus; no learning.
 * **D. Self-built KB** (prompt_selfstock) — the agent builds its KB in
   a budgeted learning phase, then is tasked on it. D's learning spend
-  is metered and reported as part of D's cost.
+  is metered and reported as part of D's cost. D's method includes
+  the decomposition + gap-analysis layer (DESIGN.md §4.1, added
+  2026-12-07): a stored decomposition artifact classifying
+  sub-questions known / searchable / experimentable / unreachable,
+  experiments tagged verify / gap-discovery / gap-closure citing the
+  item they serve, gaps logged as entries, and per-claim verdicts —
+  recorded in each run's accounting.
 * **D-min. Self-built, minimal prompt** (prompt_selfstock_minimal) —
   the prompt ablation: same machinery, coaching withheld.
 * **F. RAG + task-time experimentation** (prompt_rag_experiment) —

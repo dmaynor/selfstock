@@ -1,7 +1,7 @@
 """Per-agent vector store, backed by sqlite.
 
-One database file per agent. The knowledge base distinguishes THREE
-entry types, with different provenance rules — enforced here, in the
+One database file per agent. The knowledge base distinguishes entry
+types, with different provenance rules — enforced here, in the
 store, not by convention:
 
 * ``source`` — retrieved material. Must cite its document (``source``).
@@ -12,6 +12,20 @@ store, not by convention:
   the evidence entries it rests on (``derived_from``: ids of ``source``
   and/or ``experiment`` entries that must already exist in this store).
   A conclusion with no evidence citation is *rejected*.
+* ``decomposition`` — the decomposition/gap-analysis artifact: the
+  goal broken into classified sub-questions (see learn.py). Its
+  ``meta`` carries the goal and the item list.
+* ``gap`` — a knowledge gap the documents do not cover, logged as its
+  own entry rather than silently absorbed.
+* ``verdict`` — the outcome of verifying a documented claim by
+  experiment. Must cite its evidence (``derived_from``) and carry
+  ``meta`` with the claim entry id and a verdict of ``verified`` or
+  ``refuted``.
+
+Entries may carry structured ``meta`` (JSON): experiment entries
+record the function they served and the decomposition item they
+address; conclusions record the decomposition items they close and
+the functions their evidence served.
 
 A knowledge base you cannot audit is a liability, not an asset.
 """
@@ -28,22 +42,26 @@ from pathlib import Path
 
 from .embeddings import Embedder
 
-SCHEMA = """
+KINDS = ("source", "experiment", "conclusion",
+         "decomposition", "gap", "verdict")
+
+_CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind        TEXT NOT NULL CHECK (kind IN ('source', 'experiment', 'conclusion')),
+    kind        TEXT NOT NULL CHECK (kind IN ('source', 'experiment', 'conclusion', 'decomposition', 'gap', 'verdict')),
     text        TEXT NOT NULL,
     source      TEXT NOT NULL,
     query       TEXT,
     run         TEXT,
     derived_from TEXT,
+    meta        TEXT,
     created_at  REAL NOT NULL,
     embedding   BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_entries_kind ON entries(kind);
 """
 
-KINDS = ("source", "experiment", "conclusion")
+SCHEMA = _CREATE_TABLE
 
 
 @dataclass
@@ -55,6 +73,7 @@ class Entry:
     query: str | None = None
     run: str | None = None
     derived_from: list[int] = field(default_factory=list)
+    meta: dict = field(default_factory=dict)
     score: float = 0.0
 
 
@@ -65,6 +84,40 @@ class KnowledgeBase:
         self.embedder = embedder
         self.db = sqlite3.connect(str(self.path))
         self.db.executescript(SCHEMA)
+        self.db.commit()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring a pre-decomposition KB up to the current schema.
+
+        Older knowledge bases (the preserved run artefacts) have a
+        kind CHECK limited to the original three kinds and no meta
+        column. The CHECK cannot be altered in place, so the table
+        is rebuilt with rows — ids and embeddings included — copied
+        across verbatim. A current-schema database is untouched.
+        """
+        row = self.db.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='entries'"
+        ).fetchone()
+        if row is None:
+            return
+        table_sql = row[0] or ""
+        cols = [r[1] for r in self.db.execute("PRAGMA table_info(entries)")]
+        if "decomposition" in table_sql and "meta" in cols:
+            return
+        has_meta = "meta" in cols
+        create_table = _CREATE_TABLE.replace("IF NOT EXISTS ", "")
+        create_table = create_table.split("CREATE INDEX")[0]
+        self.db.executescript("""
+            ALTER TABLE entries RENAME TO entries_old;
+            %s;
+            INSERT INTO entries (id, kind, text, source, query, run,
+                                 derived_from, meta, created_at, embedding)
+            SELECT id, kind, text, source, query, run, derived_from,
+                   %s, created_at, embedding FROM entries_old;
+            DROP TABLE entries_old;
+            CREATE INDEX IF NOT EXISTS idx_entries_kind ON entries(kind);
+        """ % (create_table, "meta" if has_meta else "NULL"))
         self.db.commit()
 
     # -- writing ---------------------------------------------------------
@@ -77,6 +130,7 @@ class KnowledgeBase:
         query: str | None = None,
         run: str | None = None,
         derived_from: list[int] | None = None,
+        meta: dict | None = None,
     ) -> int:
         if kind not in KINDS:
             raise ValueError(f"unknown entry kind: {kind!r}")
@@ -97,10 +151,33 @@ class KnowledgeBase:
                 raise ValueError(
                     f"conclusion cites evidence entries that do not exist: {missing}"
                 )
+        if kind == "verdict":
+            if not derived_from:
+                raise ValueError(
+                    "verdict rejected: verdicts must cite the evidence "
+                    "entries they rest on via derived_from"
+                )
+            missing = [i for i in derived_from if not self._exists(i)]
+            if missing:
+                raise ValueError(
+                    f"verdict cites evidence entries that do not exist: {missing}"
+                )
+            verdict = (meta or {}).get("verdict")
+            if verdict not in ("verified", "refuted"):
+                raise ValueError(
+                    f"verdict rejected: meta['verdict'] must be 'verified' or "
+                    f"'refuted', got {verdict!r}"
+                )
+            claim = (meta or {}).get("claim")
+            if claim is None or not self._exists(int(claim)):
+                raise ValueError(
+                    "verdict rejected: meta['claim'] must name the existing "
+                    "entry whose claim was tested"
+                )
         vec = self.embedder.embed(text)
         cur = self.db.execute(
-            "INSERT INTO entries (kind, text, source, query, run, derived_from, created_at, embedding)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO entries (kind, text, source, query, run, derived_from, meta, created_at, embedding)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 kind,
                 text,
@@ -108,6 +185,7 @@ class KnowledgeBase:
                 query,
                 run,
                 json.dumps(derived_from or []),
+                json.dumps(meta or {}),
                 time.time(),
                 vec.tobytes(),
             ),
@@ -119,22 +197,26 @@ class KnowledgeBase:
         row = self.db.execute("SELECT 1 FROM entries WHERE id = ?", (entry_id,)).fetchone()
         return row is not None
 
+    def exists(self, entry_id: int) -> bool:
+        return self._exists(entry_id)
+
     # -- reading ---------------------------------------------------------
     def search(self, query_text: str, k: int = 5, kinds: tuple[str, ...] | None = None) -> list[Entry]:
         qvec = self.embedder.embed(query_text)
-        sql = "SELECT id, kind, text, source, query, run, derived_from, embedding FROM entries"
+        sql = "SELECT id, kind, text, source, query, run, derived_from, meta, embedding FROM entries"
         params: tuple = ()
         if kinds:
             sql += " WHERE kind IN (%s)" % ",".join("?" * len(kinds))
             params = kinds
         rows = self.db.execute(sql, params).fetchall()
         scored: list[Entry] = []
-        for rid, kind, text, source, query, run, derived, blob in rows:
+        for rid, kind, text, source, query, run, derived, meta, blob in rows:
             vec = array("f")
             vec.frombytes(blob)
             entry = Entry(
                 id=rid, kind=kind, text=text, source=source, query=query, run=run,
-                derived_from=json.loads(derived or "[]"), score=_cosine(qvec, vec),
+                derived_from=json.loads(derived or "[]"),
+                meta=json.loads(meta or "{}"), score=_cosine(qvec, vec),
             )
             # Conclusions are the agent's distilled knowledge: when one is
             # relevant, it should be able to surface ahead of raw chunks.
@@ -153,11 +235,12 @@ class KnowledgeBase:
 
     def all_entries(self) -> list[Entry]:
         rows = self.db.execute(
-            "SELECT id, kind, text, source, query, run, derived_from FROM entries ORDER BY id"
+            "SELECT id, kind, text, source, query, run, derived_from, meta FROM entries ORDER BY id"
         ).fetchall()
         return [
             Entry(id=r[0], kind=r[1], text=r[2], source=r[3], query=r[4], run=r[5],
-                  derived_from=json.loads(r[6] or "[]"))
+                  derived_from=json.loads(r[6] or "[]"),
+                  meta=json.loads(r[7] or "{}"))
             for r in rows
         ]
 

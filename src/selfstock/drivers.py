@@ -84,7 +84,33 @@ class ScriptedDriver:
         for demand in range(1, 6):
             probes.append(("blackbox", ["blackbox", str(demand)], str(demand)))
 
-        for kind, args, key in probes:
+        # The decomposition layer: the probe plan IS this driver's
+        # decomposition — the questions the documentation leaves open,
+        # each classed experimentable, stored as an artifact the
+        # experiments and conclusions then cite. Its probes close
+        # known gaps, so they are tagged gap_closure.
+        def _question(kind: str, key: str) -> str:
+            if kind == "overdrive":
+                return (f"What is the effective seal pressure of the {key} "
+                        "in overdrive mode?")
+            if kind == "hot":
+                return (f"In hot mode, what is the compensated seal "
+                        f"pressure of the {key}?")
+            return f"What is the blackbox output for demand code {key}?"
+
+        probe_cites: dict[int, str] = {}
+        try:
+            did = ctx.store_decomposition(
+                "Answer questions about the seed-term area from stored "
+                "knowledge",
+                [{"id": f"q{i + 1}", "question": _question(k, key),
+                  "class": "experimentable"}
+                 for i, (k, _a, key) in enumerate(probes)])
+            probe_cites = {i: f"{did}:q{i + 1}" for i in range(len(probes))}
+        except BudgetExceeded:
+            probe_cites = {}
+
+        for idx, (kind, args, key) in enumerate(probes):
             code = _probe_code(ctx.simulator_path, args)
             try:
                 result = ctx.experiment(code)
@@ -98,25 +124,28 @@ class ScriptedDriver:
                 continue
             if "error" in obs:
                 continue
+            cite = probe_cites.get(idx)
             exp_id = ctx.store_experiment(
                 f"Simulator probe {args} observed: {json.dumps(obs)}",
-                run=code, surface="simulator")
+                run=code, surface="simulator",
+                function="gap_closure" if cite else None, item=cite)
             ctx.note_experiment_entry(exp_id, result)
+            items = [cite] if cite else None
             try:
                 if kind == "overdrive":
                     ctx.store_conclusion(
                         f"The effective seal pressure of the {key} in overdrive mode "
                         f"is {obs['effective_seal_pressure']}.",
-                        derived_from=[exp_id])
+                        derived_from=[exp_id], items=items)
                 elif kind == "hot":
                     ctx.store_conclusion(
                         f"The compensated seal pressure of the {key} in hot mode "
                         f"is {obs['compensated_seal_pressure']}.",
-                        derived_from=[exp_id])
+                        derived_from=[exp_id], items=items)
                 elif kind == "blackbox" and governor:
                     ctx.store_conclusion(
                         f"The {governor} output for demand code {key} is {obs['output']}.",
-                        derived_from=[exp_id])
+                        derived_from=[exp_id], items=items)
             except BudgetExceeded:
                 break
 
@@ -191,15 +220,37 @@ terms for an area you may not know, and tools exposed as JSON actions, one per r
 {"action": "search", "query": "..."} — search the source corpus
 {"action": "read", "doc_id": "..."} — read a document found by search
 {"action": "store", "doc_id": "..."} — store a read document as source evidence
-{"action": "probe", "code": "..."} — run a Python experiment (e.g. probing \
-the bench simulator named in the documents). Execution contract: the code is \
-written to a file and executed directly by the Python 3 interpreter in a \
-sandbox directory; there is no shell or terminal — do not submit shell \
+{"action": "decompose", "goal": "...", "items": [{"id": "q1", "question": "...", \
+"class": "known|searchable|experimentable|unreachable", "cite": entry id}]} — \
+store a decomposition of your goal into sub-questions, each classified by how \
+its answer can be obtained: known (already in your knowledge base — "cite" \
+names the entry that answers it), searchable (the corpus can answer it), \
+experimentable (only an experiment can answer it), or unreachable with the \
+tools at hand. The stored decomposition is an entry; cite its items as \
+<decomposition entry id>:<item id>
+{"action": "probe", "code": "...", "function": "verify|gap_discovery|gap_closure", \
+"item": "<decomposition entry id>:<item id>"} — run a Python experiment (e.g. \
+probing the bench simulator named in the documents). Execution contract: the \
+code is written to a file and executed directly by the Python 3 interpreter \
+in a sandbox directory; there is no shell or terminal — do not submit shell \
 commands, interpreter invocations, or a shebang line. What the code prints \
 is the observation returned; the observation is stored automatically as \
-experiment evidence and its entry id is returned
-{"action": "conclude", "text": "...", "evidence": [ids]} — store a conclusion \
-citing the evidence entry ids it rests on; uncited conclusions are rejected
+experiment evidence and its entry id is returned. Tag every experiment with \
+the function it serves and the decomposition item it addresses: verify (test \
+a claim the researched material makes), gap_discovery (probe for behaviour \
+the documents do not cover), gap_closure (measure a known gap closed)
+{"action": "gap", "text": "...", "item": "<decomposition entry id>:<item id>"} — \
+record a gap: knowledge the documents do not cover, surfaced by research or \
+by an experiment whose result the documents cannot explain. A discovered gap \
+is stored as its own entry, not silently absorbed
+{"action": "verdict", "claim": entry id, "verdict": "verified|refuted", \
+"evidence": [ids], "text": "..."} — record the verdict of an experiment on a \
+documented claim: the claim entry it tested, whether the measurement verified \
+or refuted it, and the experiment evidence it rests on
+{"action": "conclude", "text": "...", "evidence": [ids], "items": ["<decomposition \
+entry id>:<item id>"]} — store a conclusion citing the evidence entry ids it \
+rests on; uncited conclusions are rejected. "items" names the decomposition \
+items the conclusion closes
 {"action": "done"} — finish learning
 Documents are deliberately incomplete: mechanisms are described without their \
 parameters, and some components are proprietary black boxes. Where the documents \
@@ -250,16 +301,40 @@ class LLMDriver:
                     text = read_docs.get(doc_id) or ctx.read_doc(doc_id)
                     ids = ctx.store_source(text, source=doc_id, query="llm")
                     obs = f"stored {doc_id} as evidence entries {ids}"
+                elif kind == "decompose":
+                    did = ctx.store_decomposition(action["goal"],
+                                                  action["items"])
+                    obs = (f"decomposition stored as entry {did}; cite its "
+                           f"items as {did}:<item id>")
                 elif kind == "probe":
+                    ctx.check_probe_permitted(action.get("function"),
+                                              action.get("item"))
                     result = ctx.experiment(action["code"])
                     exp_id = ctx.store_experiment(
                         f"Experiment observed: stdout={result.stdout!r} stderr={result.stderr!r}",
-                        run=action["code"], surface="sandbox")
+                        run=action["code"], surface="sandbox",
+                        function=action.get("function"),
+                        item=action.get("item"))
                     ctx.note_experiment_entry(exp_id, result)
                     obs = f"experiment entry {exp_id}: {result.stdout[:1000]}"
+                elif kind == "gap":
+                    gid = ctx.store_gap(
+                        action["text"], item=action.get("item"),
+                        discovered_by=(int(action["discovered_by"])
+                                       if action.get("discovered_by")
+                                       else None))
+                    obs = f"gap stored as entry {gid}"
+                elif kind == "verdict":
+                    vid = ctx.store_verdict(
+                        action["text"], claim=int(action["claim"]),
+                        verdict=action["verdict"],
+                        evidence=[int(i) for i in action["evidence"]])
+                    obs = f"verdict stored as entry {vid}"
                 elif kind == "conclude":
-                    cid = ctx.store_conclusion(action["text"],
-                                               derived_from=[int(i) for i in action["evidence"]])
+                    cid = ctx.store_conclusion(
+                        action["text"],
+                        derived_from=[int(i) for i in action["evidence"]],
+                        items=action.get("items"))
                     obs = f"conclusion stored as entry {cid}"
                 elif kind == "done":
                     return

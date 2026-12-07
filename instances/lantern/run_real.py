@@ -115,6 +115,13 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=0.0,
                     help="sampling temperature (registered value: 0; "
                          "vary only as a named settings arm)")
+    ap.add_argument("--decomposition", action="store_true",
+                    help="require the decomposition + gap-analysis layer "
+                         "(David, 2026-12-07): a stored decomposition "
+                         "artifact before probing, every experiment "
+                         "tagged verify / gap_discovery / gap_closure "
+                         "citing the item it serves. A method "
+                         "component, recorded in the run record.")
     args = ap.parse_args()
 
     corpus_dir = HERE / "corpus"
@@ -138,7 +145,8 @@ def main() -> int:
         agent_dir, corpus_dir, HashingEmbedder(),
         budget=Budget(max_search_calls=80, max_experiment_calls=40,
                       max_entries=500, max_seconds=900),
-        simulator_path=ADAPTER)
+        simulator_path=ADAPTER,
+        require_decomposition=args.decomposition)
     transcript_path = agent_dir / "transcript.jsonl"
     driver = LLMDriver(
         chat_fn=make_chat_fn(args.base_url, args.model, transcript_path,
@@ -181,6 +189,7 @@ def main() -> int:
         "served_models": served_ids,
         "endpoint": args.base_url,
         "prompt": "prompt_selfstock",
+        "decomposition_required": bool(args.decomposition),
         "tool_protocol_sha256": hashlib.sha256(
             _TOOL_PROTOCOL.encode("utf-8")).hexdigest(),
         "seed_terms": len(seed_terms),

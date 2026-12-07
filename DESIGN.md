@@ -75,14 +75,17 @@ How many searches, which experiments, when to stop: the agent's calls.
 
 ## 4. What the knowledge base stores
 
-Three entry types, with different provenance — enforced by the store,
-not by convention:
+Entry types, with different provenance — enforced by the store, not
+by convention:
 
 | Kind | Contents | Provenance required |
 |---|---|---|
 | `source` | Retrieved material | Document id (+ the query that found it) |
 | `experiment` | Raw evidence: what was run, what was observed | The run (code/command) + the surface it ran against |
 | `conclusion` | A statement the agent draws from evidence | `derived_from`: ids of existing `source`/`experiment` entries it rests on |
+| `decomposition` | The decomposition artifact (§4.1) | The goal + the classified item list, in `meta` |
+| `gap` | A knowledge gap the documents do not cover | Optionally the decomposition item and the experiment entry that discovered it |
+| `verdict` | A documented claim tested by experiment | `derived_from` evidence + `meta` naming the claim entry and the verdict (`verified`/`refuted`) |
 
 A conclusion with no evidence citation, or citing entries that do not
 exist, is **rejected at write time**. Conclusions are therefore
@@ -90,6 +93,41 @@ auditable down to the observation, and an "unverified conclusion" can
 never silently enter the base. (A deployment that wants tentative
 conclusions can add a fourth, explicitly-flagged kind; v0 chooses
 rejection over flagging so the invariant is testable.)
+
+### 4.1 Decomposition + gap analysis — a method component of the self-built conditions
+
+Added 2026-12-07 (David's ruling), after the first real-model runs
+showed what undirected probing costs: one run fixated on a single
+broken experiment construction, another introspected its tools
+without ever measuring. The capability is a **loop-level component
+of the self-built method** (conditions D / D-min), not a prompt
+embellishment and not a configuration variable:
+
+* The agent stores a **decomposition artifact** in its KB: the goal
+  broken into sub-questions, each classified *known* (citing the
+  entry that answers it) / *searchable* / *experimentable* /
+  *unreachable*. Later steps cite the artifact by item
+  (`<entry id>:<item id>`).
+* Experiments serve three tracked functions: **verify** (test a claim
+  the researched material makes — the verdict is stored per claim as
+  a `verdict` entry), **gap-discovery** (a probe result the documents
+  do not cover is logged as a new `gap` entry, not silently
+  absorbed), and **gap-closure** (measure a known gap closed). Every
+  experiment entry records the function it served and the item it
+  addressed; conclusions record the items they close and inherit the
+  functions their evidence served. "Derived from documentation" and
+  "measured" stay distinct states.
+* A run may **require** the layer (the learning context's
+  decomposition gate): no probe is accepted before a decomposition
+  artifact exists, and none without its function tag and item cite.
+  Whether a run required it is recorded in the run record
+  (`decomposition_required`), alongside the layer's accounting
+  (decompositions, gaps, verdicts, per-function experiment counts).
+
+The exploratory and temperature-sweep runs of 2026-12-07 predate the
+layer and did not use it; the full scored multi-condition run is the
+first comparison in which the layer is part of condition D's method
+definition, and the paper reports it as such.
 
 ## 5. Boundaries: what stays with the host
 
