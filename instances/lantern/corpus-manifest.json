@@ -1,0 +1,132 @@
+{
+  "instance": "lantern",
+  "selfstock_head": "1ab2382ae5f79fcf9ec753f17a8e21bb91b5db60",
+  "wiki_url": "https://github.com/dmaynor/selfstock.wiki.git",
+  "wiki_head": "d685a8bf3ad6fb14ebeaf676a2fc46bc4810cc8d",
+  "sources": [
+    {
+      "origin": "repo:README.md",
+      "corpus_file": "repo-readme.md",
+      "doc_id": "repo-readme",
+      "bytes": 12267,
+      "sha256": "4fa8949b0ac8b53261cc035d0ff48b5b540cb847175ca62662a6f6afe7c2882d"
+    },
+    {
+      "origin": "repo:docs/client-guide.md",
+      "corpus_file": "docs-client-guide.md",
+      "doc_id": "docs-client-guide",
+      "bytes": 3727,
+      "sha256": "63e6389542424eadae09562f120904a29b62ec1f484738e4d44b52d3af0ccac7"
+    },
+    {
+      "origin": "repo:docs/database.md",
+      "corpus_file": "docs-database.md",
+      "doc_id": "docs-database",
+      "bytes": 3395,
+      "sha256": "36bf5965a43e0bcb9eeeafd7912ed4e7e56fd71c6d23ad567d7ba5fa0cd9fe69"
+    },
+    {
+      "origin": "repo:docs/kiln-guide.md",
+      "corpus_file": "docs-kiln-guide.md",
+      "doc_id": "docs-kiln-guide",
+      "bytes": 1894,
+      "sha256": "e2a78f298c0e470e59289dda13dbeff803845977dbe208d86d33d559cbe22238"
+    },
+    {
+      "origin": "repo:docs/knowledge-holes.md",
+      "corpus_file": "docs-knowledge-holes.md",
+      "doc_id": "docs-knowledge-holes",
+      "bytes": 3788,
+      "sha256": "362b1094f29a351daf50a43a7790ae3699f5252396f83e128c573b08cdf842af"
+    },
+    {
+      "origin": "repo:docs/known-issues.md",
+      "corpus_file": "docs-known-issues.md",
+      "doc_id": "docs-known-issues",
+      "bytes": 815,
+      "sha256": "f834bb0dee2f83a748ad4476ac222b8c607441e57e753b9ffb12475364b02b7f"
+    },
+    {
+      "origin": "repo:docs/licensing-user.md",
+      "corpus_file": "docs-licensing-user.md",
+      "doc_id": "docs-licensing-user",
+      "bytes": 5646,
+      "sha256": "34da854ee8818df438b8325591addac9c131d4a72786e722bdaf6688dfa0a8e5"
+    },
+    {
+      "origin": "repo:docs/modes-plan.md",
+      "excluded": "internal implementation plan, not handed documentation"
+    },
+    {
+      "origin": "repo:docs/monitor-guide.md",
+      "corpus_file": "docs-monitor-guide.md",
+      "doc_id": "docs-monitor-guide",
+      "bytes": 2269,
+      "sha256": "2b87f245241660f92525a329248f3e122678646e1ec9f5df72e3b4d5e8d09086"
+    },
+    {
+      "origin": "repo:docs/protocol-spec.md",
+      "corpus_file": "docs-protocol-spec.md",
+      "doc_id": "docs-protocol-spec",
+      "bytes": 12734,
+      "sha256": "46dd62bcf9dba2a0a6ed0003c4ebb2990e948e86f4a0612ebbeb1a6b71a9f459"
+    },
+    {
+      "origin": "repo:docs/safety-rules.md",
+      "corpus_file": "docs-safety-rules.md",
+      "doc_id": "docs-safety-rules",
+      "bytes": 3679,
+      "sha256": "990c443fd807d1012a362d8d0d23c395fcba5342eb526c0fc92426ef6045c43c"
+    },
+    {
+      "origin": "wiki:Client-Guide.md",
+      "corpus_file": "wiki-client-guide.md",
+      "doc_id": "wiki-client-guide",
+      "bytes": 3727,
+      "sha256": "63e6389542424eadae09562f120904a29b62ec1f484738e4d44b52d3af0ccac7"
+    },
+    {
+      "origin": "wiki:Home.md",
+      "corpus_file": "wiki-home.md",
+      "doc_id": "wiki-home",
+      "bytes": 2422,
+      "sha256": "4372fc90f8e090e0856a96a2ea720f376f4610c17fba4996ba5970236091e718"
+    },
+    {
+      "origin": "wiki:Kiln-Guide.md",
+      "corpus_file": "wiki-kiln-guide.md",
+      "doc_id": "wiki-kiln-guide",
+      "bytes": 1894,
+      "sha256": "e2a78f298c0e470e59289dda13dbeff803845977dbe208d86d33d559cbe22238"
+    },
+    {
+      "origin": "wiki:Knowledge-Base.md",
+      "corpus_file": "wiki-knowledge-base.md",
+      "doc_id": "wiki-knowledge-base",
+      "bytes": 1767,
+      "sha256": "8755e1bbd2c87edcbc8857cb691351c1f6dd6280c15707a5c05692a286edfcdc"
+    },
+    {
+      "origin": "wiki:Known-Issues.md",
+      "corpus_file": "wiki-known-issues.md",
+      "doc_id": "wiki-known-issues",
+      "bytes": 815,
+      "sha256": "f834bb0dee2f83a748ad4476ac222b8c607441e57e753b9ffb12475364b02b7f"
+    },
+    {
+      "origin": "wiki:Monitor-Guide.md",
+      "corpus_file": "wiki-monitor-guide.md",
+      "doc_id": "wiki-monitor-guide",
+      "bytes": 2364,
+      "sha256": "1f4ea38b59031d9fb1f39e06445e1085ec9bfb2aa3644c8238685a00dae264a3"
+    },
+    {
+      "origin": "wiki:Protocol-Specification.md",
+      "corpus_file": "wiki-protocol-specification.md",
+      "doc_id": "wiki-protocol-specification",
+      "bytes": 12734,
+      "sha256": "46dd62bcf9dba2a0a6ed0003c4ebb2990e948e86f4a0612ebbeb1a6b71a9f459"
+    }
+  ],
+  "documents": 17
+}

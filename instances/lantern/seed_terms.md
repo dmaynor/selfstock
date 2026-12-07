@@ -1,0 +1,91 @@
+# Seed terms
+
+- Lantern
+- LTP/1
+- frame
+- node
+- node_id
+- session
+- sequence number
+- req_id
+- HELLO
+- CHALLENGE
+- AUTH
+- WELCOME
+- RESUME
+- resume token
+- PUBLISH
+- PUBACK
+- SUBSCRIBE
+- SUBACK
+- UNSUBSCRIBE
+- DELIVER
+- SET
+- SETACK
+- GET
+- QUERY
+- SNAPSHOT
+- TELEMETRY
+- TELEMETRYACK
+- PING
+- PONG
+- BYE
+- BYEACK
+- ERROR
+- error code
+- nonce
+- handshake
+- authentication
+- topic
+- publish
+- subscribe
+- config-write
+- history-query
+- telemetry
+- client
+- server
+- monitor
+- safety monitor
+- safety rule
+- safety flag
+- Meridian Compensation Engine
+- compensated value
+- raw value
+- ambient
+- Telemetry Trust Scorer
+- trust band
+- health_score
+- adaptive throttle
+- retry_after_ms
+- session resume
+- operating mode
+- secured mode
+- unsecured mode
+- mode_source
+- secure-mode
+- session key
+- mac
+- integrity tag
+- integrity failure
+- license key
+- LANTERN_LICENSE_KEY
+- licensing service
+- feature not licensed
+- activation
+- kiln
+- kiln service
+- kiln channel
+- heat dial
+- fuel flow
+- door
+- bake
+- load
+- bake elapsed time
+- temperature readout
+- actual temperature
+- independent instrument
+- THERMO
+- governor
+- safe envelope
+- known issue
+- KI-1

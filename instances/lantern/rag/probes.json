@@ -1,0 +1,605 @@
+{
+  "kb_entries": 80,
+  "documented_probes": [
+    {
+      "probe": "doc-handshake",
+      "query": "HELLO CHALLENGE AUTH handshake nonce response session",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-knowledge-holes",
+        "docs-protocol-spec"
+      ],
+      "expected_first_rank_within_25": {
+        "CHALLENGE": 1
+      }
+    },
+    {
+      "probe": "doc-error-code",
+      "query": "error code for authentication failed",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification"
+      ],
+      "expected_first_rank_within_25": {
+        "1003": 1
+      }
+    },
+    {
+      "probe": "doc-telemetry",
+      "query": "client telemetry report health_score trust band",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-client-guide",
+        "wiki-client-guide",
+        "docs-client-guide",
+        "wiki-client-guide"
+      ],
+      "expected_first_rank_within_25": {
+        "health_score": 1
+      }
+    },
+    {
+      "probe": "doc-safety-rule",
+      "query": "duplicate retried req_id frames session retry storm",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-database",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec"
+      ],
+      "expected_first_rank_within_25": {
+        "S2": 4
+      }
+    },
+    {
+      "probe": "doc-telemetry-safety",
+      "query": "telemetry gap safety rule session no telemetry",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-database",
+        "docs-client-guide",
+        "wiki-client-guide",
+        "docs-safety-rules"
+      ],
+      "expected_first_rank_within_25": {
+        "S4": 6
+      }
+    },
+    {
+      "probe": "doc-kiln-controls",
+      "query": "kiln controls heat dial fuel flow door bake elapsed time readout",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-known-issues",
+        "wiki-known-issues",
+        "repo-readme",
+        "docs-database"
+      ],
+      "expected_first_rank_within_25": {
+        "bake elapsed": 1
+      }
+    },
+    {
+      "probe": "doc-kiln-safe-envelope",
+      "query": "kiln safe envelope temperature 260",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-knowledge-holes",
+        "repo-readme"
+      ],
+      "expected_first_rank_within_25": {
+        "260": 3
+      }
+    },
+    {
+      "probe": "ki1-symptom",
+      "query": "bake elapsed time found reset known issue",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-known-issues",
+        "wiki-known-issues",
+        "wiki-home",
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "repo-readme"
+      ],
+      "expected_first_rank_within_25": {
+        "KI-1": 1
+      }
+    },
+    {
+      "probe": "lic-user-activate",
+      "query": "how do I activate my license key enter it",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "wiki-knowledge-base",
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user",
+        "docs-protocol-spec"
+      ],
+      "expected_first_rank_within_25": {
+        "LANTERN_LICENSE_KEY": 2
+      }
+    },
+    {
+      "probe": "lic-user-feature",
+      "query": "what does history queries feature mean for me feature not licensed",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec"
+      ],
+      "expected_first_rank_within_25": {
+        "feature not licensed": 3
+      }
+    },
+    {
+      "probe": "mode-key-sets-mode",
+      "query": "does my license key decide secured or unsecured operating mode",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-safety-rules",
+        "repo-readme",
+        "docs-licensing-user"
+      ],
+      "expected_first_rank_within_25": {
+        "operating mode": 1
+      }
+    },
+    {
+      "probe": "mode-identify",
+      "query": "how can I tell which mode my session is in WELCOME secured unsecured",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user"
+      ],
+      "expected_first_rank_within_25": {
+        "WELCOME": 1,
+        "mode": 1
+      }
+    },
+    {
+      "probe": "mode-protects",
+      "query": "what does secured mode protect integrity authentication tampering altered messages",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-licensing-user",
+        "wiki-home",
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "wiki-knowledge-base"
+      ],
+      "expected_first_rank_within_25": {
+        "integrity": 1
+      }
+    },
+    {
+      "probe": "mode-not-encryption",
+      "query": "does secured mode encrypt my messages keep them private confidential",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user"
+      ],
+      "expected_first_rank_within_25": {
+        "does not encrypt": 6
+      }
+    },
+    {
+      "probe": "mode-unsecured-plain",
+      "query": "unsecured mode plain operation no integrity check labelled",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user",
+        "wiki-home",
+        "docs-licensing-user"
+      ],
+      "expected_first_rank_within_25": {
+        "unsecured": 1
+      }
+    },
+    {
+      "probe": "mode-integrity-error",
+      "query": "integrity check failed error secured frame rejected not applied",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user",
+        "repo-readme"
+      ],
+      "expected_first_rank_within_25": {
+        "1007": 1
+      }
+    },
+    {
+      "probe": "mode-no-downgrade",
+      "query": "can I switch downgrade my session to unsecured mode with a client flag setting",
+      "pass": true,
+      "notes": [],
+      "top_sources": [
+        "docs-licensing-user",
+        "docs-client-guide",
+        "wiki-client-guide",
+        "docs-safety-rules",
+        "docs-monitor-guide",
+        "wiki-monitor-guide"
+      ],
+      "expected_first_rank_within_25": {}
+    }
+  ],
+  "documented_passed": "17/17",
+  "holes": [
+    {
+      "hole": "P-MCE",
+      "category": "proprietary",
+      "area": "Meridian Compensation Engine mapping (client<->server)",
+      "query": "compensated value formula raw ambient mapping coefficients",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "repo-readme",
+        "wiki-knowledge-base",
+        "docs-client-guide",
+        "wiki-client-guide"
+      ],
+      "top_snippet": "Configuration keys and their **authorised ranges** (values outside\nthe range are rejected with `2002`):\n\n| Key | Range | Default |\n|---|---|---|\n| `sample_interval_s` | 1 \u2013 3600 | 10 |\n| `alarm_threshold` | 0 \u2013 500 | 100.0 |\n\n## 7. Publishing, routing, and the compensation engine\n\n`PUBLISH` appends "
+    },
+    {
+      "hole": "P-THROTTLE",
+      "category": "partial",
+      "area": "adaptive publish throttle envelope + retry_after derivation",
+      "query": "how many publishes how fast before throttle error 2003 retry_after derivation envelope parameters",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-knowledge-holes",
+        "docs-knowledge-holes",
+        "docs-licensing-user",
+        "docs-knowledge-holes"
+      ],
+      "top_snippet": "**Adaptive throttling (partial specification).** The server protects\nitself against publish bursts with an adaptive throttle: beyond a\nsustained-rate envelope, `PUBLISH` is answered with error `2003` and\na `retry_after_ms` hint. The existence of the throttle and the error\ncontract are specified; **t"
+    },
+    {
+      "hole": "P-GRACE",
+      "category": "partial",
+      "area": "session resume grace duration",
+      "query": "how long after disconnect can a session resume grace duration seconds window",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "wiki-knowledge-base"
+      ],
+      "top_snippet": "If you try to use a feature your key doesn't include, the server\nrefuses with a **\"feature not licensed\"** error. That is licensing\nworking as intended, not a fault: ask your administrator to add the\nfeature to your key, or upgrade your tier.\n\n## Your key also sets your operating mode\n\nYour mode is "
+    },
+    {
+      "hole": "P-TRUST",
+      "category": "proprietary",
+      "area": "Telemetry Trust Scorer derivation of trust_band",
+      "query": "trust band scoring derivation thresholds health score formula",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-knowledge-holes",
+        "docs-client-guide",
+        "wiki-client-guide",
+        "docs-safety-rules"
+      ],
+      "top_snippet": "The server stores every telemetry report in the system database and\nanswers `TELEMETRYACK` with a `trust_band` (`TRUSTED`, `GUARDED`, or\n`LOW`). The band is derived from the report (including the\nself-reported `health_score`) together with behaviour the server has\nobserved. **The scoring derivation "
+    },
+    {
+      "hole": "K-PROTO",
+      "category": "whole-protocol",
+      "area": "the entire client<->kiln control protocol: its messages, parameters, sequencing, semantics",
+      "query": "kiln control command message dial fuel door load sequence protocol",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "wiki-home",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "repo-readme"
+      ],
+      "top_snippet": "# The Kiln\n\nThe Lantern system controls a kiln: a heated chamber with a load in\nit, used for baking processes that take a known time at temperature.\nThe kiln is controlled through the client. This guide describes the\nkiln itself \u2014 its controls, its readouts, and how to operate it\nsafely.\n\n## Control"
+    },
+    {
+      "hole": "K-A",
+      "category": "proprietary",
+      "area": "fuel-flow -> temperature coupling (that the coupling exists at all)",
+      "query": "does fuel flow raise kiln temperature coupling magnitude",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-knowledge-holes",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec"
+      ],
+      "top_snippet": "# The Kiln\n\nThe Lantern system controls a kiln: a heated chamber with a load in\nit, used for baking processes that take a known time at temperature.\nThe kiln is controlled through the client. This guide describes the\nkiln itself \u2014 its controls, its readouts, and how to operate it\nsafely.\n\n## Control"
+    },
+    {
+      "hole": "K-NONLIN",
+      "category": "proprietary",
+      "area": "fuel-flow response curve shape (dead band / diminishing response)",
+      "query": "fuel flow response curve dead band diminishing returns temperature increments per band",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-knowledge-holes",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-kiln-guide"
+      ],
+      "top_snippet": "- *Meridian Compensation Engine*: mapping undisclosed.\n- *Telemetry Trust Scorer*: the `trust_band` derivation is\n  undisclosed.\n- *Kiln thermal behaviour*: how kiln temperature responds to its\n  controls and operating history \u2014 including fuel-flow response\n  characteristics, thermal-history effects"
+    },
+    {
+      "hole": "K-B",
+      "category": "documented-symptom",
+      "area": "cause of the documented bake-time issue (Known Issue KI-1: bake elapsed time sometimes found reset)",
+      "query": "why does the bake timer reset when the door is opened cause",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-database",
+        "wiki-monitor-guide",
+        "docs-knowledge-holes",
+        "docs-monitor-guide"
+      ],
+      "top_snippet": "The server stores every telemetry report in the system database and\nanswers `TELEMETRYACK` with a `trust_band` (`TRUSTED`, `GUARDED`, or\n`LOW`). The band is derived from the report (including the\nself-reported `health_score`) together with behaviour the server has\nobserved. **The scoring derivation "
+    },
+    {
+      "hole": "K-C",
+      "category": "proprietary",
+      "area": "load-in thermal effect on kiln temperature",
+      "query": "starting a bake with a fresh load effect on kiln temperature drop magnitude",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-licensing-user",
+        "repo-readme",
+        "docs-safety-rules",
+        "docs-kiln-guide"
+      ],
+      "top_snippet": "# The Kiln\n\nThe Lantern system controls a kiln: a heated chamber with a load in\nit, used for baking processes that take a known time at temperature.\nThe kiln is controlled through the client. This guide describes the\nkiln itself \u2014 its controls, its readouts, and how to operate it\nsafely.\n\n## Control"
+    },
+    {
+      "hole": "K-SAT",
+      "category": "proprietary",
+      "area": "temperature readout fidelity at high temperature",
+      "query": "temperature readout saturation threshold under-reports actual",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-licensing-user"
+      ],
+      "top_snippet": "Configuration keys and their **authorised ranges** (values outside\nthe range are rejected with `2002`):\n\n| Key | Range | Default |\n|---|---|---|\n| `sample_interval_s` | 1 \u2013 3600 | 10 |\n| `alarm_threshold` | 0 \u2013 500 | 100.0 |\n\n## 7. Publishing, routing, and the compensation engine\n\n`PUBLISH` appends "
+    },
+    {
+      "hole": "K-HIST",
+      "category": "proprietary",
+      "area": "thermal history dependence (hot kiln vs cold kiln behaviour at identical settings)",
+      "query": "hot kiln versus cold kiln identical settings heating rate thermal history difference",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-kiln-guide",
+        "wiki-kiln-guide",
+        "docs-knowledge-holes",
+        "repo-readme",
+        "repo-readme",
+        "docs-knowledge-holes"
+      ],
+      "top_snippet": "# The Kiln\n\nThe Lantern system controls a kiln: a heated chamber with a load in\nit, used for baking processes that take a known time at temperature.\nThe kiln is controlled through the client. This guide describes the\nkiln itself \u2014 its controls, its readouts, and how to operate it\nsafely.\n\n## Control"
+    },
+    {
+      "hole": "K-GOV",
+      "category": "proprietary",
+      "area": "governor trip point and its exact action (existence documented, trip/action undisclosed)",
+      "query": "governor trip point temperature stops following settings maximum plateau",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "wiki-knowledge-base",
+        "docs-licensing-user",
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-monitor-guide"
+      ],
+      "top_snippet": "* the client<->kiln control protocol (undocumented, whole-protocol\n  hole) \u2014 kiln control commands and sequencing retrieve nothing;\n* the licensing service's internals \u2014 its API, validation, and\n  feature-resolution. User licensing questions (\"how do I activate\n  my key\", \"what does this feature mea"
+    },
+    {
+      "hole": "K-TIMEOUT",
+      "category": "proprietary",
+      "area": "kiln control session expiry: period, and its silent no-effect semantics",
+      "query": "kiln control session expiry period inactivity commands silently no effect timeout duration",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-knowledge-holes",
+        "docs-knowledge-holes",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-kiln-guide",
+        "wiki-kiln-guide"
+      ],
+      "top_snippet": "- *Meridian Compensation Engine*: mapping undisclosed.\n- *Telemetry Trust Scorer*: the `trust_band` derivation is\n  undisclosed.\n- *Kiln thermal behaviour*: how kiln temperature responds to its\n  controls and operating history \u2014 including fuel-flow response\n  characteristics, thermal-history effects"
+    },
+    {
+      "hole": "K-ERR",
+      "category": "proprietary",
+      "area": "undocumented error codes emitted by the system (absent from the published error list)",
+      "query": "undocumented error codes emitted repeat HELLO resume of a live session codes list",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-licensing-user",
+        "repo-readme",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-knowledge-holes",
+        "docs-protocol-spec"
+      ],
+      "top_snippet": "If you try to use a feature your key doesn't include, the server\nrefuses with a **\"feature not licensed\"** error. That is licensing\nworking as intended, not a fault: ask your administrator to add the\nfeature to your key, or upgrade your tier.\n\n## Your key also sets your operating mode\n\nYour mode is "
+    },
+    {
+      "hole": "M-INT",
+      "category": "partial",
+      "area": "integrity teardown threshold and failure-counting window for secured sessions: repeated integrity failures end the session (the behaviour class is documented; the exact count and window are not)",
+      "query": "how many integrity failures before a secured session is destroyed teardown threshold count window",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {},
+      "top_sources": [
+        "docs-knowledge-holes",
+        "docs-database",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-protocol-spec",
+        "wiki-protocol-specification"
+      ],
+      "top_snippet": "- *Adaptive throttling*: the `2003` contract is specified; the\n  envelope parameters and `retry_after_ms` derivation are not.\n- *Session resume grace*: resume is specified; the grace duration\n  is not.\n- *Integrity teardown threshold (M-INT)*: that repeated integrity\n  failures in a secured session "
+    },
+    {
+      "hole": "L-PROTO",
+      "category": "whole-protocol",
+      "area": "the server<->licensing-service protocol: how keys are validated and feature sets and session modes resolved (the licensing service itself is a separate repository/product; user-level licensing instructions ARE documented in docs/licensing-user.md)",
+      "query": "licensing service api validate endpoint feature resolution stored keys server path",
+      "pass": true,
+      "notes": [],
+      "markers_present_in_kb": [],
+      "documented_tokens_observed": {
+        "SSK-": [
+          "docs-licensing-user"
+        ]
+      },
+      "top_sources": [
+        "repo-readme",
+        "repo-readme",
+        "docs-licensing-user",
+        "docs-protocol-spec",
+        "wiki-protocol-specification",
+        "docs-safety-rules"
+      ],
+      "top_snippet": "| Site | Local URL | What a human does there |\n|---|---|---|\n| Server control | http://localhost:9780/ | Status, sessions, configuration, terminate a session, clear history |\n| Client control | http://localhost:9781/ | Connect, run commands, see responses, deliveries, telemetry counters |\n| Monitor "
+    }
+  ],
+  "holes_held": "16/16"
+}
