@@ -1,0 +1,611 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "decomposition_required": true,
+  "tool_protocol_sha256": "3998ce5a78a52324982c0fbf58f81cfa4411d1022914a9257436f36ffcede229",
+  "web_research": {
+    "enabled": true,
+    "max_web_calls": 60,
+    "search_calls": 1,
+    "fetch_calls": 1,
+    "refusals": [],
+    "stored_sources": [
+      {
+        "id": 34,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 35,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 36,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 37,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 38,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 39,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 40,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 41,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 42,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 43,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 44,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 45,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 46,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 47,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 48,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 49,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 50,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 51,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 52,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 53,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 54,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 55,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 56,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 57,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 58,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 59,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 60,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 61,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 62,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 63,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 64,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 65,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 66,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 67,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 68,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 69,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 70,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 71,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 72,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 73,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 74,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 75,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 76,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 77,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 78,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 79,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 80,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 81,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 82,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 83,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 84,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 85,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 86,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 87,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 88,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 89,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 90,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 91,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 92,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 93,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 94,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 95,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 96,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 97,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 98,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 99,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 100,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 101,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 102,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 103,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 104,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 105,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 106,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 107,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 108,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 109,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 110,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 111,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 112,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 113,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 114,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 115,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 116,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 117,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 118,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 119,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 120,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 121,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 122,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 123,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 124,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 125,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 126,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 127,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 128,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 129,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 130,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 131,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 132,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 133,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      },
+      {
+        "id": 134,
+        "url": "https://lantern.healthit.gov/Lantern%20Validation%20Rules%20and%20Descriptions.pdf",
+        "query": "Lantern licensing validation snapshot feature set secure mode"
+      }
+    ]
+  },
+  "seed_terms": 110,
+  "started_utc": "2026-12-07T14:59:54.962403+00:00",
+  "finished_utc": "2026-12-07T15:07:14.762527+00:00",
+  "duration_s": 439.8,
+  "meter": {
+    "search_calls": 13,
+    "web_calls": 2,
+    "experiment_calls": 3,
+    "experiments_executed": 1,
+    "entries_stored": 134,
+    "retrieval_calls": 0,
+    "prompt_tokens": 11401,
+    "completion_tokens": 2136,
+    "elapsed_s": 439.8,
+    "kb_entries": 134,
+    "executed_experiment_entry_ids": [
+      33
+    ],
+    "decompositions": 1,
+    "gaps": 1,
+    "verdicts": {
+      "verified": 0,
+      "refuted": 0
+    },
+    "experiment_functions": {
+      "gap_closure": 2,
+      "gap_discovery": 1
+    },
+    "web": {
+      "enabled": true,
+      "search_calls": 1,
+      "fetch_calls": 1,
+      "refusals": []
+    }
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 2,
+    "decomposition": 1,
+    "experiment": 3,
+    "gap": 1,
+    "source": 127
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-web-arm/kb.sqlite",
+    "sha256": "6aaedf5a834f2dc630ea126a4adb5d557bb72c8befff13a2b37962c212da8e89",
+    "bytes": 471040
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-web-arm/transcript.jsonl",
+    "sha256": "fa1c1f68a22b8f24ee4bea9aa34cff3bd9a4d03b8c9aa361b30160bbfdfd69f1",
+    "bytes": 36528
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 28,
+      "derived_from": [
+        1
+      ],
+      "text": "The Lantern protocol handshake consists of four steps: HELLO, which advertises the client\u2019s node_id; CHALLENGE, which the server sends to introduce a nonce and a session identifier; AUTH, where the client replies with an HMAC\u2011SHA256 of nonce+':'+secret+':'+node_id, allowing the server to authenticate the client; and WELCOME, which the server returns containing the new session identifier, a resume token, the operating mode (secured or unsecured), and the negotiated feature set. The mode is determined by the server at AUTH time based on the client\u2019s license key: if the key validates the secure\u2011mode feature, the session runs secured and all post\u2011AUTH frames must carry a MAC; otherwise it runs unsecured. Errors such as 1001 (parse), 1002 (invalid version), 1003 (bad response), and 1004 (command before auth) cover handshake failures. This description is drawn from evidence entry 1."
+    },
+    {
+      "id": 32,
+      "derived_from": [
+        31,
+        28
+      ],
+      "text": "The server determines the session's operating mode at AUTH time by evaluating the client's license key against a validation snapshot that records which features of the key are active; if the snapshot indicates that the key includes the secure-mode feature, the server issues a WELCOME with mode='secured' and includes the features list, otherwise it issues an unsecured session. This decision is communicated to the client via the mode_source field and appears in the session's features list. The presence of secure-mode can be observed in the WELCOME body printed by the probe experiment (entry 31)."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

@@ -150,6 +150,27 @@ ground-truth unknowns — was proposed after the demonstration run
 and rejected as too much machinery; the prompt duties above are the
 adopted intervention, and the layer stays as built.
 
+### 4.2 Web research — a method component of the self-built conditions
+
+Added 2026-12-07 (David's ruling: "We need to allow it to research
+online, the security terms aren't something local"). Seed v2's
+craft/method vocabulary is general knowledge the local corpus
+structurally cannot cover, so the self-built agent may research
+online during learning: a keyless web search + fetch tool
+(`WebResearch`) beside corpus search, stated in the tool protocol
+only when the run enables it, metered under its own budget counter
+(`max_web_calls`). Web material enters the KB only through the
+store path, as source entries carrying their URL and the finding
+query. The project's own public repositories are blocklisted —
+the instance's ground truth lives there — with every refusal
+recorded as a run event. Prompt v3 = v2 plus §8 (the web is for
+the craft terms; web material is unverified and the §7 duties
+apply to it in full). The handed RAG condition stays
+local-corpus-only: that asymmetry is the arm's point and its
+limit, and comparisons must state it. Full design record:
+`instances/lantern/WEB-RESEARCH-DESIGN.md`; first arm run:
+`instances/lantern/WEB-ARM.md`.
+
 ## 5. Boundaries: what stays with the host
 
 The harness decides as little as possible about *how to solve* — and

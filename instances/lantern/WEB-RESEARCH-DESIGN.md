@@ -1,10 +1,9 @@
 # Web research — a component of the self-built conditions (2026-12-07)
 
-Status: built and unit-tested; first arm run pending the prompt-v2
-A/B lane's completion. This file is the design record; folding it
-into DESIGN.md (as a §4.2 alongside the decomposition layer's §4.1)
-follows once the A/B lane's closing commit has landed, so the two
-lanes never edit DESIGN.md against each other.
+Status: built, unit-tested, and run once (WEB-ARM.md). This file
+is the design record; it was folded into DESIGN.md as §4.2 once
+the prompt-v2 A/B lane's closing commit had landed, so the two
+lanes never edited DESIGN.md against each other.
 
 ## David's ruling
 
