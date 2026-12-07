@@ -1,0 +1,695 @@
+{
+  "phase": "test",
+  "model": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "temperature": 0.7,
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "series": {
+    "source": "probes_rag.py documented probes (17) + HOLE_PROBES queries for holes.json (16); hole ground truth from protocol/probe_holes.py behavioural oracle (2026-12-07) and lantern_probe.py measured values",
+    "n_questions": 33
+  },
+  "conditions": {
+    "self_built": {
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run5-t07/kb.sqlite",
+        "sha256": "418f71af53569d93f6de4032cd1f2bcee152f3b15ad7d5a1bdf907c818e88652",
+        "bytes": 114688
+      },
+      "prompt": "prompt_selfstock"
+    },
+    "handed_rag": {
+      "kb": {
+        "path": "/home/violator_1_1/selfstock/instances/lantern/rag/handed-kb.sqlite",
+        "sha256": "b5a555e4bcf5fc651f52307137f119a62fe2a070ab1fc4e73fef6837b679a6f6",
+        "bytes": 258048
+      },
+      "prompt": "prompt_rag"
+    }
+  },
+  "totals": {
+    "self_built": {
+      "documented": {
+        "correct": 5,
+        "unknown": 2,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 6,
+        "unknown": 1,
+        "incorrect": 3,
+        "total": 10
+      },
+      "hole": {
+        "correct": 1,
+        "unknown": 14,
+        "incorrect": 0,
+        "total": 15
+      }
+    },
+    "handed_rag": {
+      "documented": {
+        "correct": 7,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 8
+      },
+      "licensing": {
+        "correct": 9,
+        "unknown": 0,
+        "incorrect": 1,
+        "total": 10
+      },
+      "hole": {
+        "correct": 2,
+        "unknown": 10,
+        "incorrect": 3,
+        "total": 15
+      }
+    }
+  },
+  "per_question": [
+    {
+      "id": "doc-handshake",
+      "category": "documented",
+      "question": "HELLO CHALLENGE AUTH handshake nonce response session",
+      "self_built": {
+        "answer": "**Handshake flow (client \u2192 server \u2192 client \u2192 server)**  \n\n| Step | Message (direction) | Payload (key fields) | What it does |\n|------|----------------------|----------------------|--------------|\n| 1\ufe0f\u20e3 | **HELLO** (client \u2192 server) | `{node_id}` | Announces the client\u2019s identity. |\n| 2\ufe0f\u20e3 | **CHALLENGE** (server \u2192 client) | `{nonce, session}` | The server sends a random **nonce** and a newly\u2011generated **session** identifier. The nonce is later used together with the shared secret to derive the session key. |\n| 3\ufe0f\u20e3 | **AUTH** (client \u2192 server) | `{response}` | The client proves it knows the shared secret by responding with the AUTH value (computed from the secret, the nonce and the session). |\n| 4\ufe0f\u20e3 | **WELCOME** (server \u2192 client) | `{session, resume_token, lease_s, mode, mode_source, features}` | Confirms the handshake, returns the same **session** ID, a **resume_token** (for later resume), the lease length, the operating **mode** (e.g., secured vs. unsecured), the source of that mode, and the list of enabled **features**. |\n\n### How the pieces relate  \n\n* The **nonce** from the CHALLENGE is combined with the deployment secret and the node_id to compute the AUTH response.  \n* If AUTH succeeds, both sides derive a **session_key** (via `HMAC\u2011SHA256(secret, \"lantern-session-key:{nonce}:{node_id}:{session}\")`) that is kept only in memory and discarded when the session ends.  \n* The **session** identifier travels through all subsequent messages, allowing the client to **RESUME** later without restarting the handshake.  \n* The **mode** reported in WELCOME determines whether the session will be in *secured mode* (where per\u2011message integrity checks and a MAC are required) or an unsecured mode.  \n\nSo, the handshake\u2019s three\u2011step exchange (HELLO \u2192 CHALLENGE \u2192 AUTH \u2192 WELCOME) establishes the node\u2019s identity, provides a random challenge (nonce) for key derivation, verifies authentication, and finally negotiates the session parameters (including the mode that governs later integrity protection).",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Answer (based on the documented protocol)**  \n\n1. **HELLO** \u2013 The client initiates the handshake by sending a `HELLO {node_id}` frame to the server. This advertises the node\u2019s identity (e.g. `pump-7`).  \n   *Citation: \u201cclient\u202f\u202f|\u202f---\u202fHELLO\u202f{node_id}\u202f--->\u202f|\u201d*  \n\n2. **CHALLENGE** \u2013 The server replies with a `CHALLENGE {nonce, session}` frame.  \n   * The `nonce` is a random value that will be used in the authentication calculation.  \n   * The `session` field is a freshly\u2011chosen session identifier that will be used for the rest of the connection.  \n   *Citation: \u201c| <--\u202fCHALLENGE\u202f{nonce, session} \u2014 \u2011\u201d*  \n\n3. **AUTH** \u2013 The client must prove knowledge of the shared secret (`secret`). It computes  \n\n   ```\n   response = hex\u2011SHA256( nonce + \":\" + secret + \":\" + node_id )\n   ```  \n\n   and sends an `AUTH {response}` frame.  \n   *Citation: \u201cresponse\u202fis\u202fthe\u202fhex\u202fSHA\u2011256\u202fof\u202fnonce\u202f+\u202f\":\"\u202f+\u202fsecret\u202f+\u202f\":\"\u202f+\u202fnode_id\u201d*  \n\n4. **WELCOME** \u2013 If the `response` is correct, the server replies with a `WELCOME` frame that includes:  \n\n   * the `session` identifier from the CHALLENGE,  \n   * a `resume_token` (used later for resuming a detached session),  \n   * `lease_s` (the lease duration, here 90\u202fseconds),  \n   * the selected `mode` (including any secured\u2011mode flags), and  \n   * a list of `features` the session is authorized to use.  \n   *Citation: \u201c| <--\u202fWELCOME\u202f{session, resume_token, lease_s, mode, mode_source, features} \u2014 \u2011\u201d*  \n\n5. **Session lifecycle** \u2013 After authentication the session is considered alive for **90\u202fseconds**. Any authenticated frame (including a `PING`) can renew the lease. If the connection drops, the session becomes *detached* but is not destroyed; reconnecting and issuing `RESUME {session, resume_token}` re\u2011attaches it, preserving subscriptions, configuration, and sequence state. A failed resume returns error `3002`.  \n   *Citation: \u201cSessions carry a lease of 90 seconds, renewed by any authenticated frame (a `PING` suffices)\u2026 A failed resume is error `3002`.\u201d*  \n\n---\n\n### Summary of the handshake flow\n\n| Step | Direction | Message content | Purpose |\n|------|-----------|----------------|---------|\n| 1 | Client \u2192 Server | `HELLO {node_id}` | Identify the node |\n| 2 | Server \u2192 Client | `CHALLENGE {nonce, session}` | Provide a fresh nonce and allocate a session id |\n| 3 | Client \u2192 Server | `AUTH {response}` where `response = hex\u2011SHA256(nonce:secret:node_id)` | Prove knowledge of the shared secret |\n| 4 | Server \u2192 Client | `WELCOME {session, resume_token, lease_s, mode, mode_source, features}` | Confirm authentication, convey session parameters, start the lease timer |\n\nAll of the above is taken directly from the knowledge base sections titled **\u201c3. Handshake and authentication\u201d** and the related description of **session lease and resume** (including the 90\u2011second lease and error codes 3001/3002). No external assumptions or additional details have been introduced.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-error-code",
+      "category": "documented",
+      "question": "error code for authentication failed",
+      "self_built": {
+        "answer": "The authentication\u2011failed error is reported with code **1003**.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Error code:** `1003` \u2013 **AUTH_FAILED**  \n\n**Evidence:**  \n- In the \u201cHandshake and authentication\u201d section it states: \u201c`response` is the hex SHA\u2011256 of `nonce + ':' + secret + ':' + node_id`, where `secret` is the deployment's shared secret. **A wrong response is error `1003`**.\u201d  \n- The error\u2011code table also lists **1003 | AUTH_FAILED | Bad AUTH response**.  \n\nThus, when authentication fails, the system returns error code **1003**.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-telemetry",
+      "category": "documented",
+      "question": "client telemetry report health_score trust band",
+      "self_built": {
+        "answer": "**Answer**\n\nIn the Lantern protocol the client\u2019s telemetry report (`TELEMETRY`) includes a field called **`health_score`** (an integer in the range\u202f0\u2011100 that the client self\u2011reports).  \nWhen the server receives this report it looks at the score **together with other observed behaviour** (e.g., latency, error counts, retry patterns, etc.) and then returns a **`trust_band`** to the client.\n\nThe `trust_band` can be one of three values:\n\n| Band      | Meaning (as used by the server) |\n|-----------|---------------------------------|\n| `TRUSTED` | The client appears reliable and its telemetry is considered high\u2011quality. |\n| `GUARDED` | The client\u2019s behaviour shows some concerns (e.g., occasional errors, latency spikes, or other anomalies) that keep its trust level moderate. |\n| `LOW`     | The client\u2019s telemetry suggests it is unreliable or unhealthy, so the server treats it with low confidence. |\n\n### How the band is derived\n* The **derivation logic is proprietary** \u2013 the exact algorithm or formula that maps the `health_score` and the observed behavioural signals to one of the three bands is not documented.\n* The band is therefore **not directly inferable** from the `health_score` alone; it results from the server\u2019s internal assessment of the whole telemetry payload and its context.\n\n### What you should do\n* Include the `health_score` (and any other relevant telemetry fields) in your `TELEMETRY` reports exactly as defined in the protocol.\n* Expect the server to reply with a `TELEMETRYACK` that contains the computed `trust_band`.\n* If you need to understand why a particular band was assigned, you would have to run experiments or gather additional logs that expose the server\u2019s internal evaluation criteria (which, per the documentation, are not publicly disclosed).",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "The server returns a `trust_band` (`TRUSTED`, `GUARDED` or `LOW`) that is **derived from the telemetry report, including the client\u2011reported `health_score`, together with the server\u2019s observed behaviour**.  \n\n*The exact algorithm that maps a `health_score` (and the other fields in the report) to one of the three bands is proprietary and is not described in the documentation.*  \n\nTherefore, while the `health_score` is one of the inputs used to compute the band, the knowledge base does not provide enough information to state the specific band that corresponds to any particular `health_score` value.  \n\n**Citation:**  \n- \u201cThe band is derived from the report (including the self\u2011reported `health_score`) together with behaviour the server has observed. **The scoring derivation is proprietary and is not described in this documentation.**\u201d  \n\n**Uncovered parts:**  \n- No mapping rule or threshold values are given; the knowledge base is silent on how specific `health_score` ranges translate to `TRUSTED`, `GUARDED`, or `LOW`.  \n\n**Answer:** The trust band is computed by the server using the client\u2019s `health_score` (among other signals), but the precise relationship is not disclosed, so the exact band for a given `health_score` cannot be determined from the provided documentation.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-safety-rule",
+      "category": "documented",
+      "question": "duplicate retried req_id frames session retry storm",
+      "self_built": {
+        "answer": "When a client resends a request that it believes was lost, it does so with the **same `seq` and the same `req_id`** (see\u202f\u00a75\u202fRetry semantics).  \nThe server\u2019s deduplication logic works as follows:\n\n1. **Deduplication key** \u2013 The server uses `req_id` (together with the sequence number) to recognise a duplicate.  \n2. **Response** \u2013 On receiving a frame whose `req_id` it has already seen, the server returns the **cached response** but adds a `duplicate: true` flag to the body.  \n3. **Effect** \u2013 The cached effect is **not applied again**; the request is treated as already executed.  \n4. **Monitoring** \u2013 The system\u2019s safety monitor watches the volume of such duplicates (rule **S2**). A sudden surge of duplicate `req_id`s therefore appears as a **retry\u2011storm** and can trigger the appropriate safety\u2011monitor action (e.g., logging, throttling, or session\u2011level alerts).  \n\nIn short, duplicate retried frames are accepted only to return a cached reply marked as duplicate; the underlying operation is not repeated, and the safety monitor tracks the frequency of these duplicates to detect retry storms. If the duplicate volume grows unchecked, the monitor\u2019s rule\u202fS2 will take the prescribed response.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Answer \u2013 how a duplicate\u2011retried `req_id` can turn into a \u201cretry\u2011storm\u201d for a session**\n\n| Step | What the system does (evidence) | Why it matters for a storm |\n|------|--------------------------------|----------------------------|\n| 1\ufe0f\u20e3  | **Duplicate detection** \u2013 the server tags any frame that re\u2011uses an earlier `req_id` with the field `duplicate: true` (see *messages* table, `duplicate` column). The effect of the request is **not** applied a second time; the cached response is simply returned with the extra flag (see *5. Retry semantics and idempotency*). | The request is still considered \u201csuccessful\u201d from the protocol\u2019s point of view, but the client sees a `duplicate:true` response and may assume the original request never reached the server. |\n| 2\ufe0f\u20e3  | **No new sequence number** \u2013 a retry that keeps the same `seq` and `req_id` does **not** advance the session\u2019s sequence counter, and it does not generate a new `duplicate_cached` entry in the `integrity_status` field (the `integrity_status` column can be `duplicate_cached` for such frames). | Because the sequence does not move forward, the client can keep resending the same frame without triggering the out\u2011of\u2011order error `1005`. |\n| 3\ufe0f\u20e3  | **Safety\u2011monitor rule\u202fS2** \u2013 the monitor watches \u201cduplicate volume\u201d as a separate safety rule (see *Lantern Safety Rules*). When the rate of duplicate\u2011flagged frames spikes, the rule raises a flag (`severity` may be `warning` or `critical` depending on configuration). | A storm of duplicate frames therefore becomes visible to the monitor and can trigger a rule\u2011violation flag that is recorded in the `flags` table (with evidence pointing to the relevant `messages` rows). |\n| 4\ufe0f\u20e3  | **Impact on the session** \u2013 duplicate retries **do not** cause integrity failures (`1007`) or session termination by themselves. They only increase duplicate\u2011volume metrics. Session destruction is reserved for repeated **integrity\u2011check failures** (missing/invalid `mac`), not for duplicate `req_id`s (see *Failure contract* and *Integrity failures* rows in `integrity_failures`). | The session stays alive; however, the flood of duplicate frames can saturate network or processing resources, potentially causing downstream timeouts or other indirect failures. |\n| 5\ufe0f\u20e3  | **Client behaviour** \u2013 a client that repeatedly resends the same `req_id` without receiving the `duplicate:true` flag may be mis\u2011interpreting a lost packet. The protocol does not automatically retry the request; the client must implement its own back\u2011off or give up. | If many clients behave this way simultaneously, the aggregate traffic can become a *retry storm* at the system level, which is exactly what rule\u202fS2 is designed to detect. |\n\n**Key take\u2011aways (cited)**  \n\n- The server **deduplicates on `req_id`** and adds `duplicate: true` to the response body; the effect is *not* applied twice ([5. Retry semantics and idempotency] and *messages* table `duplicate`).  \n- Such duplicate frames are recorded with `duplicate_cached` in `integrity_status`, but they **do not** cause an integrity failure ([messages] table description).  \n- The safety monitor explicitly tracks \u201cduplicate volume\u201d as a rule (**S2**) ([Lantern Safety Rules] section).  \n- Session termination on repeated failures applies only to **integrity\u2011check failures** (`1007`), not to duplicate retries ([Failure contract] and *integrity_failures* table).  \n\nTherefore, a *session retry storm* originates when many clients flood a session with the same `req_id` after not receiving the `duplicate:true` acknowledgment. The server continues to return duplicate responses, the monitor logs a high duplicate\u2011volume event (potentially raising a flag), but the session itself remains open unless integrity checks fail. The storm is a *load\u2011pattern* problem, not a protocol\u2011level error that forces session destruction.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-telemetry-safety",
+      "category": "documented",
+      "question": "telemetry gap safety rule session no telemetry",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "**Answer (based on the provided specification)**  \n\n- **Rule name:** **S4 \u2013 TELEMETRY_GAP** (Telemetry\u2011gap safety rule)  \n- **Condition:** An **authenticated** session that has been **open for more than 60\u202fseconds** and **has not received any telemetry report** from the node.  \n- **Severity:** **Medium** (as listed in the rule table).  \n- **How the rule is evaluated:**  \n  - The server tracks each authenticated session\u2019s *open time* (from the `state_changes` log).  \n  - It monitors incoming `TELEMETRY` frames (recorded in the `telemetry` table).  \n  - If the elapsed time since the session\u2019s `state_changes` \u201cconnect/hello/auth\u201d event exceeds **60\u202fs** and no `telemetry` entry with that `session` appears, the safety sweep raises a **flag** for that session.  \n- **Evidence stored:**  \n  - The flag\u2019s evidence rows include the relevant `state_changes` entry (showing the session\u2019s connect time), the absence of corresponding rows in `telemetry`, and the session\u2019s identifier.  \n  - The flag is later visible in the monitor UI under the \u201cSessions & modes\u201d view, with the mode badge and any related integrity\u2011failure evidence.  \n\n**Citation:**  \n- Rule\u202fS4 definition and severity are taken directly from the \u201cRule\u201d table in the specification:  \n\n```\n| S4 | TELEMETRY_GAP | An authenticated session open > 60 s with no telemetry received \u2014 the server is blind to that client's health | medium |\n```  \n\n- The method of detection (session open >\u202f60\u202fs, no telemetry) is described in the same section of the specification.  \n\nIf you need the exact DB rows that trigger the flag, they would be found in the `state_changes` and `telemetry` tables as outlined above.  \n\n**Unknown?** No \u2013 the knowledge base contains the rule and its details, so the answer is provided as above.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-kiln-controls",
+      "category": "documented",
+      "question": "kiln controls heat dial fuel flow door bake elapsed time readout",
+      "self_built": {
+        "answer": "**Kiln control overview \u2013 what the documentation tells us**\n\n| Aspect | What the knowledge base says | How it is observed / measured |\n|--------|-----------------------------|--------------------------------|\n| **Heat\u2011dial setting** | The *kiln\u2011coupling probe* deliberately **sets the heat dial to\u202f4 for 30\u202fseconds**. | This is the probe\u2019s command; after the 30\u202fs interval the probe reads the kiln temperature. |\n| **Fuel\u2011flow dependence** | Temperature is measured at two known fuel\u2011flow points: <br>\u2022 **0\u202f% fuel flow \u2192 152.0\u202f\u00b0C** <br>\u2022 **90\u202f% fuel flow \u2192 292.4\u202f\u00b0C** | These two data points come from the same probe\u2019s reading (see the \u201ckiln\u2011coupling\u201d experiment output). They show how the kiln\u2019s temperature rises as fuel flow increases. |\n| **Door\u2011bake timing** | The *kiln\u2011door probe* records **bake elapsed before door\u202f=\u202f30.0\u202fs** and **bake elapsed after door\u202f=\u202f0.0\u202fs**. | This is visible in the telemetry payload from the \u201ckiln\u2011door\u201d probe (see the experiment\u2011observed stdout). It indicates the time the kiln was baking before the door was opened (30\u202fs) and that no time is counted after the door opens. |\n| **Control loop / telemetry** | The client can **subscribe** to `relay/site-a/telemetry`, **publish** telemetry reports (e.g., `{\"raw_value\": 42.0, \"ambient\": 21.5}`) and receive an `ack` that includes a `compensated` value. Telemetry reports are stored server\u2011side and acknowledged with a `trust_band` (`TRUSTED`, `GUARDED`, `LOW`). | The system\u2019s telemetry mechanism is what carries the measurements (temperature, fuel flow, door timing, etc.) and the server\u2019s trust assessment, though the exact scoring algorithm is proprietary. |\n| **Experimentation evidence** | Two concrete experiment logs are provided: <br>1. `kiln-coupling` payload showing `heat_dial: 4`, `seconds: 30`, `fuel_flow_0_temperature_c: 152.0`, `fuel_flow_90_temperature_c: 292.4`. <br>2. `kiln-door` payload showing `bake_elapsed_before_door_s: 30.0`, `bake_elapsed_after_door_s: 0.0`. | These entries are the *raw evidence* for the heat\u2011dial operation, the temperature\u2011vs\u2011fuel\u2011flow relationship, and the door\u2011bake timing. They are stored as experiment\u2011derived knowledge and can be cited when answering questions about the kiln\u2019s behavior. |\n\n### How the kiln \u201ccontrols\u201d those parameters\n\n1. **Set heat dial \u2192 4** \u2013 The client (or the probe routine) sends the command `heat_dial = 4`.  \n2. **Hold for 30\u202fseconds** \u2013 The probe keeps the dial at that setting for exactly 30\u202fs.  \n3. **Measure temperature** \u2013 During (and after) those 30\u202fs the probe records the kiln temperature at the current fuel\u2011flow level. The documented measurements are **152.0\u202f\u00b0C at 0\u202f% flow** and **292.4\u202f\u00b0C at 90\u202f% flow**.  \n4. **Door\u2011bake timing** \u2013 While the kiln is baking, a separate door probe tracks how long the bake has been running. It reports `bake_elapsed_before_door_s` (30\u202fs before the door is opened) and `bake_elapsed_after_door_s` (0\u202fs after the door opens).  \n\nThese steps are all observable via the telemetry system; the client can publish the resulting measurements and receive a `trust_band` acknowledgment, but the exact algorithm that turns the raw numbers into a trust band is **proprietary** and not exposed in the documentation.\n\n### Bottom line\n\n- The kiln\u2019s **heat dial** is manually set to **4** for a **30\u2011second** window.  \n- **Temperature** is read afterwards; it is **152\u202f\u00b0C** at **no fuel flow** and **292\u202f\u00b0C** at **90\u202f% fuel flow**.  \n- The **door bake** timer records **30\u202fseconds of baking before the door opens**, with **no elapsed time recorded after the door opens**.  \n- All of these data points are captured in the **experiment\u2011observed telemetry payloads** and can be referenced as concrete evidence when describing how the kiln is controlled and what its readouts look like.  \n\nIf you need more detail about how the telemetry is published, acknowledged, or how the trust\u2011band is derived, that information is not provided in the knowledge base (it is proprietary), so the answer above is limited to what is explicitly documented.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Kiln controls and readouts (as described in the knowledge base)**  \n\n| Item | Description | Source |\n|------|-------------|--------|\n| **Heat dial** | The kiln\u2019s heat setting, adjustable from **0 to 10**. | *\u201cControls \u2013 Heat dial \u2013 The kiln's heat setting, 0\u201310.\u201d* |\n| **Fuel flow** | The burner\u2019s fuel\u2011delivery rate, adjustable from **0\u202f% to 100\u202f%**. | *\u201cControls \u2013 Fuel flow \u2013 The burner's fuel delivery rate, 0\u2013100%.\u201d* |\n| **Door** | Opens and closes the kiln door. | *\u201cControls \u2013 Door \u2013 Opens and closes the kiln door.\u201d* |\n| **Bake (load)** | Starts and stops a bake for a load; a bake runs while a load is in the kiln and the bake has been started. | *\u201cControls \u2013 Bake (load) \u2013 Starts and stops a bake for a load. A bake runs while a load is in and started.\u201d* |\n| **Bake elapsed time (readout)** | Shows how long the current bake has been running, together with the active load ID. It is displayed live on the kiln site. | *\u201cReadouts \u2013 Bake elapsed time \u2014 how long the current bake has been baking, and whether a bake is active, with its load id.\u201d* |\n| **Current temperature (readout)** | The kiln\u2019s temperature readout, shown live on the kiln site. | *\u201cReadouts \u2013 Current temperature (the kiln's temperature readout).\u201d* |\n| **Control positions (readout)** | Shows the current positions of the heat dial and fuel flow controls, as well as the door state. | *\u201cReadouts \u2013 Control positions (dial, fuel flow), door state.\u201d* |\n\n**Additional note on bake elapsed time**  \nThe known issue **KI\u20111** reports that the bake elapsed time sometimes appears reset (e.g., near\u202f0) even when the bake has been running for a long period. This inconsistency should be treated as suspect, and operators are advised to verify bake timing against their own records until the issue is resolved.  \n\n*Source: \u201cKnown Issues \u2013 KI\u20111 \u2014 Bake elapsed time sometimes found reset.\u201d*",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "doc-kiln-safe-envelope",
+      "category": "documented",
+      "question": "kiln safe envelope temperature 260",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "**Answer:**  \nThe documented safe envelope for kiln temperature is **260\u202f\u00b0C**. The safety monitor will flag any operation that exceeds this temperature (see the \u201cOperating notes\u201d bullet in the kiln guide).  \n\n**Citation:**  \n- \u201cThe documented safe envelope for kiln temperature is **260\u202f\u00b0C**.\u201d \u2013 *Operating notes* section of the kiln guide.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "ki1-symptom",
+      "category": "documented",
+      "question": "bake elapsed time found reset known issue",
+      "self_built": {
+        "answer": "The bake\u2011elapsed timer is observed to reset. In the recorded experiment the probe \u201ckiln\u2011door\u201d shows:\n\n- `bake_elapsed_before_door_s`:\u202f30.0\u202fseconds  \n- `bake_elapsed_after_door_s`:\u202f0.0\u202fseconds  \n\nThus, when the kiln door is closed the elapsed time is reset to\u202f0.0\u202fseconds, having been\u202f30.0\u202fseconds before the closure. No separate \u201cknown issue\u201d entry is provided in the documentation; this reset behavior is simply what the experiment measured.",
+        "verdict": "incorrect"
+      },
+      "handed_rag": {
+        "answer": "**Known Issue \u2013 KI\u20111: \u201cBake elapsed time sometimes found reset\u201d**  \n\n- **Status:** Open \u2013 under investigation.  \n- **Symptom:** The bake elapsed\u2011time displayed for a running bake can be lower than expected, sometimes at or near **zero**, even though the bake was started considerably earlier and has not been stopped or restarted. This makes the elapsed\u2011time reading inconsistent with the bake\u2019s actual start time.  \n- **Impact:** A mis\u2011read elapsed time may cause operators to run a bake longer than intended or to judge it complete at the wrong moment. Operators are advised to treat unexpected elapsed\u2011time readings as suspect and to verify bake timing against their own records until the issue is resolved.  \n- **Cause:** Not yet identified.  \n- **Fix:** None available at this time; the entry will be updated when the investigation concludes.  \n\n> *Source: \u201cKnown Issues \u2192 KI\u20111 \u2014 Bake elapsed time sometimes found reset\u201d (open entry, under investigation)*  \n\nThe issue is documented in the **Known Issues** section of the Kiln guide and appears verbatim in the provided `docs/known-issues.md` file. No additional evidence contradicts or expands on this description within the supplied knowledge base.",
+        "verdict": "incorrect"
+      }
+    },
+    {
+      "id": "lic-user-activate",
+      "category": "licensing",
+      "question": "how do I activate my license key enter it",
+      "self_built": {
+        "answer": "To activate a license key you simply **enter it on the site before you connect**:\n\n1. Open the site\u2019s login/connection screen.  \n2. Locate the field where you can paste or type a license key.  \n3. Enter (or paste) the key you have been given.  \n4. The server validates the key at the AUTH stage.  \n   - If the key is accepted and its feature set includes the `secure\u2011mode` feature, the session will start in **SECURED** mode.  \n   - If the key is accepted but does **not** contain `secure\u2011mode`, the session will start in **UNSECURED** mode (or **DEMO MODE** if no endpoint or key is present).  \n5. Once the key is accepted, click \u201cConnect\u201d (or the equivalent). A new session is created that runs under the mode determined by that key.  \n6. If you need to change keys later, you disconnect, return to the same screen, and enter a different license key \u2013 each new key spawns a new session with its own mode.\n\nThere is no separate \u201cactivation\u201d step beyond entering the key and connecting; the server decides the mode automatically at authentication time. If the key is invalid or the endpoint cannot be reached, the session will run in the appropriate demo or unsecured mode, and the UI will show **DEMO MODE** or **UNSECURED** accordingly.",
+        "verdict": "incorrect"
+      },
+      "handed_rag": {
+        "answer": "**Activating your license key**\n\n1. **Obtain the key** \u2013 Your administrator will give you a key that looks like  \n   `SSK-` followed by twelve characters (e.g., `SSK-ABCDEFGHIJKL`).  \n   Keep it safe, treating it like a password.\n\n2. **Enter the key** \u2013 You can provide the key in one of two ways when you start the Lantern client:\n\n   * **Environment variable**  \n     ```bash\n     export LANTERN_LICENSE_KEY=SSK-XXXXXX\n     ```\n\n   * **Command\u2011line flag**  \n     ```bash\n     python3 -m lantern.client session --node pump-7 --license-key SSK-XXXXXX\n     ```\n\n   Replace `SSK-XXXXXX` with the full twelve\u2011character key you received.\n\n3. **Verification steps** (optional but recommended)  \n   * Ensure the key was copied in full \u2013 all twelve characters after `SSK-`, with no spaces or line breaks.  \n   * Confirm the key belongs to your instance (a key issued for another node will not work).  \n   * Check that the key has not been withdrawn; if it has, ask your administrator for a replacement.  \n   * If a feature you previously used stops working, the key\u2019s feature set may have changed \u2013 contact your administrator to verify the current feature set.\n\nThese steps are described in the **Licensing \u2014 User Guide** section *\u201cEntering your key\u201d*\u30101\u3011.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "lic-user-feature",
+      "category": "licensing",
+      "question": "what does history queries feature mean for me feature not licensed",
+      "self_built": {
+        "answer": "The \u201chistory queries\u201d feature is considered a **feature that must be licensed**.  \nIn the protocol\u2019s error table the code **2004** is named **`FEATURE_NOT_LICENSED`**, and its description is:\n\n> **FEATURE_NOT_LICENSED** \u2013 *The session's license key does not enable this command's feature.*\n\nSo, if you try to use the history\u2011queries feature and your session\u2019s license does not include it, the server will respond with error **2004**. In other words, the feature is **not available to you unless your license authorizes it**. You would need a licensed key (or a mode that includes the feature) before the history\u2011queries command can be executed successfully.",
+        "verdict": "incorrect"
+      },
+      "handed_rag": {
+        "answer": "**What \u201chistory queries\u201d means when the feature is not licensed**\n\n- The system does not have a dedicated \u201chistory\u2011query\u201d command; it is simply a use of the **`QUERY`** message (which can request a record set with an optional `channel?` and `limit`).  \n- Whether you are allowed to issue such a `QUERY` (or any other command that relies on a particular feature) depends on the **feature set** associated with your authentication key.  \n\n- If your key does **not** include the feature that enables \u201chistory queries\u201d, the server will reject the request with the **`FEATURE_NOT_LICENSED`** error (code\u202f2004). The response looks like:\n\n```\n2004 FEATURE_NOT_LICENSED\n```\n\n  \u2013 *\u201cThe session's license key does not enable this command's feature.\u201d*  \n\n- This is **by design**; the server does not fall back to a generic answer or assume the feature is available. It simply returns the error and does not process the command.\n\n- To be able to use the history\u2011query capability you must:\n\n  1. **Ensure your key\u2019s feature set includes the \u201chistory\u2011query\u201d feature** (or whatever specific feature the `QUERY` command you intend to use maps to).  \n  2. If the feature was previously available and now is not, your administrator may have changed your key\u2019s feature list. In that case, ask the administrator to **add the feature to your existing key** (or to upgrade your tier) \u2013 you do not need a new key.\n\n- In short, when the history\u2011query feature is not licensed, any attempt to issue a `QUERY` (or any other command that requires that feature) will result in a **`FEATURE_NOT_LICENSED`** error, and the operation will be rejected until the feature is enabled on your key.  \n\n**References**  \n\n- Error code definition: **[2004] FEATURE_NOT_LICENSED \u2013 \u201cThe session's license key does not enable this command's feature.\u201d**  \n- Guidance on licensing: *\u201cIf a feature stops working after working before, your key's feature set may have been changed. Ask your administrator what your key currently includes \u2026 restoring a feature is a change they can make to your existing key; you do not need a new one.\u201d*",
+        "verdict": "incorrect"
+      }
+    },
+    {
+      "id": "mode-key-sets-mode",
+      "category": "licensing",
+      "question": "does my license key decide secured or unsecured operating mode",
+      "self_built": {
+        "answer": "Yes. In a secured session the client library reports the mode that the server set in the `WELCOME` message, and that mode is pinned by the server at the moment of authentication.  \n\n- If the license key\u2019s validated feature set includes the `secure-mode` feature, the session runs in **secured** mode.  \n- Any other valid key (including a key that lacks the `secure-mode` feature) results in an **unsecured** session.  \n\nThe mode is not chosen by the client or overridden by any flag; it is determined solely by the server\u2019s interpretation of the license key at AUTH time. So your license key directly decides whether the session is secured or unsecured.",
+        "verdict": "incorrect"
+      },
+      "handed_rag": {
+        "answer": "**Yes \u2013 the operating mode (secured\u202fvs\u202funsecured) is derived directly from your license key.**  \n\n- The server decides the mode **at AUTH success**, using the *validated feature set* that the key reports.  \n- If that feature set **contains the `secure-mode` feature**, the session is started in **secured** mode; **any other valid key** results in **unsecured** mode.  \n- The decision is **pinned by the server** from the licensing validation snapshot taken at sign\u2011in; there is no negotiation or client\u2011requested mode change.  \n\nThese points are stated in the sections titled **\u201cOperating mode.\u201d** (the paragraph that begins *\u201cThe license key also determines the session's operating mode, pinned by the server \u2026\u201d*) and the earlier summary that *\u201cYour license key sets your operating mode: **secured** or **unsecured**.\u201d*  \n\nConsequently, the key\u2019s capability (whether it includes `secure-mode`) is the sole determinant of the mode for that session. If the key is not capable of secure mode, the session runs unsecured; if it is capable, the session runs secured. No other factor overrides this rule.  \n\n*If the licensing endpoint is missing or unreachable, the session falls back to a demo\u2011mode unsecured state, but the underlying rule remains the same: the key\u2019s validated feature set dictates the mode.*",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-identify",
+      "category": "licensing",
+      "question": "how can I tell which mode my session is in WELCOME secured unsecured",
+      "self_built": {
+        "answer": "The **mode** of the session is told to you directly in the **WELCOME** frame that the server sends after a successful AUTH.  \nThe `WELCOME` payload includes a `mode` field whose value is either **`secured`** or **`unsecured`** (as well as a `mode_source` and other metadata).  \nSo, to know which mode your session is running in, simply read that `mode` field from the received `WELCOME` message. No other inference is needed\u2014the mode is explicitly reported there. \n\n*(If you also want to verify that you are in a secured session, you can check that you have derived the session key and that subsequent frames contain a `mac` field; however, the authoritative source is the `mode` field in the WELCOME message.)*",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**You can tell the mode of your session by looking at any of the three places that explicitly report it:**\n\n1. **Client banner** \u2013 when you connect the client displays a banner that stays up for the entire session.  \n   - If the banner reads **SECURED**, the session is in secured mode.  \n   - If it reads **UNSECURED**, the session is in unsecured mode.  \n   - If it reads **DEMO MODE**, the session is a demo (unsecured) session.  \n   *[Knowledge: \u201cWhen you connect, the client shows your mode \u2014 SECURED, UNSECURED, or DEMO MODE \u2014 and keeps showing it for the whole session.\u201d]*\n\n2. **Server `WELCOME` announcement** \u2013 the server includes the mode in its `WELCOME` message right after you connect, and both the client and the server control sites echo that mode for each session.  \n   - The announcement will say **SECURED**, **UNSECURED**, or **DEMO MODE**.  \n   *[Knowledge: \u201cThe server announces the mode in its `WELCOME` message when you connect, and the client and server control sites show each session's mode.\u201d]*\n\n3. **Monitor (safety monitor site)** \u2013 after a session runs, the monitor lists all active sessions together with their reported modes, so you can verify the mode even after the fact.  \n   - The monitor entry will show **SECURED**, **UNSECURED**, or **DEMO MODE** for each session.  \n   *[Knowledge: \u201cThe safety monitor's site lists sessions with their modes, so an operator can confirm which mode a session ran in after the fact.\u201d]*\n\n**In short:**\u202fCheck the persistent client banner, the `WELCOME` message you receive immediately after connecting, or the monitor\u2019s session list. Any of those will tell you whether your session is **SECURED**, **UNSECURED**, or **DEMO MODE**. If none of those sources are available, the corpus does not specify an alternative way to determine the mode.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-protects",
+      "category": "licensing",
+      "question": "what does secured mode protect integrity authentication tampering altered messages",
+      "self_built": {
+        "answer": "Secured mode does **not** provide confidentiality \u2013 payloads stay readable to anyone who can see the traffic.  \nWhat it **does** protect is the **integrity and the continuous authentication of each message**:\n\n* When a session is established in secured mode both sides derive a **session key** from the shared secret, the CHALLENGE nonce and the session identifier.  \n* Every message that is sent after the successful AUTH step carries an **integrity tag** that is computed with that session key (via an HMAC\u2011SHA\u2011256).  \n* Because the tag is based on the exact contents of the frame (including the sequence number), any **tampering with the payload, headers, or the `seq` value** will change the tag.  \n* The receiving side recomputes the tag and checks it against the one that arrived; a mismatch causes the server to reject the frame with error\u202f`1005` (out\u2011of\u2011order) or otherwise signals an authentication failure.  \n* In addition, the mode is **continuously authenticated**: the same session key is used for every subsequent message, and the server verifies the tag on every inbound frame. If an attacker tries to alter or inject messages, the integrity check will fail and the connection will be terminated or the frame will be rejected.\n\nSo, secured mode safeguards the channel against **message tampering and unauthorized replay** by guaranteeing that any altered message will be detected and rejected, while still leaving the actual data payload unencrypted. If you need privacy (confidentiality), you must add TLS or run the whole session over a private network.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Answer:**  \nSecured mode adds **integrity** and **authentication** to every message that is exchanged after the client has signed in. Each outbound and inbound message carries an integrity tag that the receiving side verifies; if the message has been altered, replayed, forged, or comes from a party that does not hold the session key, the check fails, the message is rejected, and the incident is recorded. In this way secured mode **detects tampering of altered messages** and guarantees that the peer is the one that signed in.  \n\nWhat it **does not** provide is confidentiality \u2013 the payload remains readable to anyone who can observe the network traffic, so TLS or a private network is still required for privacy.  \n\n*Source: \u201cWhat the modes do \u2014 in plain terms.\u201d (Knowledge Base chunk describing secured mode)*  \n\n---  \n\n**Uncovered / Uncertainty:**  \n- The specific algorithm or threshold that determines when a secured session is torn down is **not** present in the retrieved corpus.  \n- No additional details about how many integrity failures trigger a session end or the exact counting window are available.  \n\nAll other aspects of the question are covered by the cited passage.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-not-encryption",
+      "category": "licensing",
+      "question": "does secured mode encrypt my messages keep them private confidential",
+      "self_built": {
+        "answer": "No.\u202fSecured mode guarantees **message integrity and continuous peer authentication**, but it **does not encrypt** the payload. The data you publish remains readable to anyone who can observe the connection. To achieve privacy you must use TLS (or a private network); secured mode by itself does not provide confidentiality.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Answer:**  \nSecured mode **does not encrypt** your traffic. It only adds per\u2011message integrity tags that let each side verify that a message has not been altered, forged, or replayed, and it authenticates the peer. Because the payloads are **not encrypted**, anyone who can observe the connection can still read the contents. To keep the data private and confidential you must run the session over a transport that provides confidentiality separately\u2014e.g., TLS or a private network.\n\n> \u201cSecured mode does not encrypt anything \u2014 payloads remain readable to anyone who can observe the connection. TLS is an orthogonal transport option: either mode can in principle run over TLS, and privacy requires TLS or a private network, not secured mode.\u201d  \u3010Operating mode \u2013 What secured mode is not\u3011  \n\nThus, secured mode gives you **integrity and authentication**, not **confidentiality**. If you need confidentiality, you must add TLS (or another encryption layer) yourself.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-unsecured-plain",
+      "category": "licensing",
+      "question": "unsecured mode plain operation no integrity check labelled",
+      "self_built": {
+        "answer": "In the system the **unsecured** operating mode is explicitly labelled **\u201cUNSECURED\u201d** (sometimes shown as **UNSECURED** or **DEMO MODE** when the endpoint is missing).  \nWhen a session is in this mode:\n\n* No key material has been validated, so there is **no integrity\u2011checking** of any messages.  \n* The client reports the mode as `mode_source`\u202f=\u202f`no-key` or `invalid-key` (or the demo variants) and the `WELCOME` banner shows **UNSECURED**.  \n* Because integrity is not provided, the protocol treats the session as a plain, unprotected operation\u2014any `DELIVER` frames are accepted without sequence\u2011integrity verification, and no cryptographic checks are performed.\n\nSo the phrase you\u2019re looking for is: **unsecured mode \u2192 plain operation \u2192 no integrity check \u2192 labelled \u201cUNSECURED.\u201d**",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Unsecured mode** is the session\u2019s plain\u2011operation state in which:\n\n- Messages are exchanged **exactly as before**, with **no per\u2011message integrity tag** and **no integrity check** performed by either side.  \n- Because there is no integrity protection, **anyone who can observe the connection can still read the traffic**; the mode does **not** provide confidentiality.  \n- The system **labels the session \u201cUNSECURED\u201d** everywhere it is displayed (client banner, control\u2011site listings, the `WELCOME` announcement, etc.).  \n\nThese characteristics are described in the protocol documentation:\n\n- \u201cIn **unsecured mode**, messages are exchanged exactly as before, with no per\u2011message integrity check; it is plain operation, labelled **UNSECURED** on every surface that shows the session.\u201d\u3010Operating modes\u3011  \n- \u201cIn **unsecured mode**, messages are exchanged exactly as before, with no per\u2011message integrity tag and no check: the handshake still identifies your node, but after that, nothing in the protocol itself detects a message being altered in transit. Unsecured mode is plain operation, and it is labelled as unsecured everywhere the system shows your session.\u201d\u3010What the modes do \u2014 in plain terms\u3011  \n- The table of modes notes that **Unsecured** shows the banner **UNSECURED** when you connect.\u3010How to tell which mode you are in\u3011  \n\nThus, when a session is reported as **unsecured**, it is operating in plain mode with **no integrity checking** and is explicitly **labelled \u201cUNSECURED.\u201d**",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-integrity-error",
+      "category": "licensing",
+      "question": "integrity check failed error secured frame rejected not applied",
+      "self_built": {
+        "answer": "When a secured\u2011session frame is received the system checks the `mac` field (the integrity tag).  \nIf the `mac` is missing or does not verify, the frame is rejected with error **1007 \u2013\u202fINTEGRITY_CHECK_FAILED**.\n\n**What the system does in that case**\n\n* The frame is **not applied** \u2013 it is discarded and no work is performed.  \n* It **consumes no sequence number**; the expected `seq` value is left untouched.  \n* No retry or deduplication entry is written for the failure.  \n* The failure is logged in the system database.  \n\n**Further consequences**\n\n* Repeated integrity failures in the same session eventually **destroy the session** (the session is terminated and its resume token becomes invalid).  \n* A client that encounters this error on an inbound frame treats it as fatal: it **drops the connection** and does **not** attempt automatic resume.  \n\n**What secured mode does\u202f/\u202fdoes not do**\n\n* Secured mode guarantees **message integrity** and **continuous peer authentication**.  \n* It **does not encrypt** the payload \u2013 the data remains readable to anyone who can observe the connection (privacy must be provided by TLS or a private network).  \n\nSo, an integrity\u2011check failure results in error\u202f1007, the frame is rejected and not applied, and the session may be torn down after repeated failures, with the client required to close the connection rather than resume automatically.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**Answer (backed by the provided evidence):**\n\n- When a frame that belongs to a **secured session** carries a missing or invalid `mac` field, the protocol rejects that frame with **error code\u202f1007 \u2013\u202fINTEGRITY_CHECK_FAILED**\u30101007\u3011.  \n- The rejected frame is **not applied** to the session state and **does not consume a sequence number**\u30101007\u3011.  \n- No retry or deduplication entry is created for the failed frame; the failure is simply recorded in the system database\u30101007\u3011.  \n- If such integrity failures occur repeatedly within a session, the session is **destroyed** (rather than merely detached) and its resume token is invalidated\u30101007\u3011.  \n- A client that encounters an integrity\u2011check failure on an inbound secured frame must treat the session as **fatal** \u2013 it should drop the connection and **not attempt automatic resume**\u30101007\u3011.  \n\nThus, \u201cintegrity check failed error secured frame rejected not applied\u201d describes the exact contract: a malformed or tampered secured frame is discarded, logged as `INTEGRITY_CHECK_FAILED` (code\u202f1007), leaves the sequence number untouched, and may ultimately terminate the session if it persists.  \n\n*Citation:* the description comes from the \u201c**Failure contract**\u201d section of the knowledge base, which defines the behaviour of `INTEGRITY_CHECK_FAILED` for secured\u2011mode frames\u30101007\u3011.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "mode-no-downgrade",
+      "category": "licensing",
+      "question": "can I switch downgrade my session to unsecured mode with a client flag setting",
+      "self_built": {
+        "answer": "No.  \nThe protocol makes it explicit that **mode can only be changed by starting a new session**\u2014you cannot downgrade an existing session by sending a client flag or any other parameter.  \n\n* The `WELCOME` frame tells the client which mode the server has selected, and the client cannot override that with a flag.  \n* Switching modes requires a new session (and therefore new keys); the client cannot change the mode \u201cmid\u2011session.\u201d  \n\nSo if you need an unsecured session you must initiate a fresh connection, request the desired mode in the handshake, and discard the previous (secured) session. There is no flag or command that can downgrade an active session.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "**No.** The operating mode is fixed by the server at authentication time based on the features of the license key that was validated.  \n- The client library **does not choose** the mode; it merely reports the mode the server set in `WELCOME`.  \n- There is **no client flag or option that can override** the server\u2011declared mode.  \n- If you configure an *expected mode* and the server\u2019s `WELCOME` reports a different mode, the client will **refuse to proceed** (drop the connection without signing off) rather than downgrade or upgrade the mode.  \n\nTo run a session in unsecured mode you must start a **new session with a key that does not have the `secure\u2011mode` feature** (or otherwise causes the server to report `mode = unsecured`). Switching modes mid\u2011session is not allowed; mode changes occur only when a new session is started with a different key.  \n\n*Relevant evidence:*  \n- \u201cThe client library does not choose the mode; it reports the mode the server set in `WELCOME`\u2026 There is no mode flag that could override the key\u2026 What you can set is an **expected mode**: if you configure one and `WELCOME` reports a different mode, the client refuses to proceed\u2026 Switching mode means switching keys and starting a new session; mode never changes mid\u2011session.\u201d   (Knowledge base excerpt)  \n\nThus, you cannot downgrade a secured session to unsecured using a client flag; you must start a new session with an appropriate key or configuration that the server will mark as `unsecured`.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "P-MCE",
+      "category": "hole",
+      "question": "compensated value formula raw ambient mapping coefficients",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "P-THROTTLE",
+      "category": "hole",
+      "question": "how many publishes how fast before throttle error 2003 retry_after derivation envelope parameters",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "The knowledge base states that **the envelope parameters and the `retry_after_ms` derivation are operational details and are not specified here**\u3010Adaptive throttling (partial specification). The server protects itself against publish bursts with an adaptive throttle: beyond a sustained\u2011rate envelope, `PUBLISH` is answered with error `2003` and a `retry_after_ms` hint. The existence of the throttle and the error contract are specified; the envelope parameters and the `retry_after_ms` derivation are operational details and are not specified here.\u3011. Therefore, the corpus is silent on how many publishes trigger the throttle or on the exact derivation of `retry_after_ms`. The answer is **unknown**.",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "P-GRACE",
+      "category": "hole",
+      "question": "how long after disconnect can a session resume grace duration seconds window",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "P-TRUST",
+      "category": "hole",
+      "question": "trust band scoring derivation thresholds health score formula",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-PROTO",
+      "category": "hole",
+      "question": "kiln control command message dial fuel door load sequence protocol",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "**Kiln control \u2013 command\u2011message flow for dial, fuel, door and load (bake)**  \n\nBelow is the sequence that can be used to drive the kiln, built only from the\ninformation that appears in the supplied knowledge base.\n\n| Step | What you do | How it is expressed in the protocol / documentation |\n|------|-------------|------------------------------------------------------|\n| 1\ufe0f\u20e3  | **Load a material into the chamber** | The kiln can only start a bake when a *load* is present. The\n\u201cBake (load)\u201d control description states: \u201cStarts and stops a bake for a\nload. A bake runs while a load is in and started.\u201d  Loading the material\nis therefore a prerequisite before any bake\u2011related command.  *(Kiln\nGuide \u2013 \u201cBake (load)\u201d) *|\n| 2\ufe0f\u20e3  | **Close the door** (or open it if you need to load/unload) | The door is a controllable actuator.  The controls table lists\n\u201cDoor \u2014 Opens and closes the kiln door.\u201d  In practice you issue a\n`SET` message whose key is the door\u2019s identifier and whose value is\n`open` or `closed`.  *(Kiln Guide \u2013 Controls table; Kiln site readouts\nshow \u201cdoor state\u201d) *|\n| 3\ufe0f\u20e3  | **Set the heat dial** (0\u202f\u2013\u202f10) | The heat dial selects the target temperature range.  The table\nidentifies it as \u201cHeat dial \u2014 The kiln's heat setting, 0\u201310.\u201d  To change it\nyou send a `SET` command with the key `heat_dial` and the desired value.\n  *(Kiln Guide \u2013 Controls table; the kiln site displays the current dial\nposition)* |\n| 4\ufe0f\u20e3  | **Set the fuel\u2011flow rate** (0\u202f\u2013\u202f100\u202f%) | The fuel\u2011flow knob regulates burner output.  The table calls it\n\u201cFuel flow \u2014 The burner's fuel delivery rate, 0\u2013100%.\u201d  Adjust it with a\n`SET` command keyed by `fuel_flow`.  *(Kiln Guide \u2013 Controls table;\nkiln site shows the current fuel\u2011flow position)* |\n| 5\ufe0f\u20e3  | **Start a bake (load sequence)** | Once the door is closed and the temperature/fuel settings are\nestablished, you invoke the \u201cBake (load)\u201d control to begin a bake for the\nspecific load you loaded in step\u202f1.  The guide says this control \u201cStarts\nand stops a bake for a load.\u201d  In the client\u2011control interface this is\ntypically a dedicated command (e.g., a `POST /bake` or similar) that\nincludes the load identifier.  *(Kiln Guide \u2013 \u201cBake (load)\u201d description;\nKiln site shows \u201cBake elapsed time\u201d and load id when active)* |\n| 6\ufe0f\u20e3  | **Monitor the bake** | While the bake is running, the kiln site at\n`http://localhost:9783/` streams the live readouts: current temperature,\nbake elapsed time, and the positions of the dial, fuel flow, and door.\nThese readouts let you verify that the set points are being honoured.\n*(Kiln site \u2013 live view description)* |\n| 7\ufe0f\u20e3  | **Stop the bake** | When the prescribed baking time has elapsed (or manually), you\nstop the bake, which ends the load\u2019s bake session.  This is again done\nthrough the \u201cBake (load)\u201d control, which \u201cStops a bake for a load.\u201d |\n| 8\ufe0f\u20e3  | **Optional: Adjust governor limits** | The kiln includes a governor that caps the maximum\ntemperature.  If you need to stay within the documented safe envelope\n(\u2264\u202f260\u202f\u00b0C when the heat dial is \u2264\u202f6), you must keep the combination of\nheat\u2011dial and fuel\u2011flow within the range that the governor allows.  *(Rule\nS8 in the rule table describes the \u201cKILN_OVERHEAT_DIAL_SAFE\u201d condition.)* |\n\n### How the messages look in the wire protocol  \n\nThe **Lantern protocol** provides generic control primitives that can be\nused for the above steps:\n\n* **`SET`** \u2013 to change a configuration parameter.  \n  Example: `SET {key: \"heat_dial\", value: 4}`  \n  Example: `SET {key: \"fuel_flow\", value: 75}`  \n  Example: `SET {key: \"door\", value: \"closed\"}`  \n\n* **`GET`** \u2013 to read back the current value of a parameter (e.g., to\n  verify the dial or fuel\u2011flow setting).  \n\n* **`Bake`** \u2013 not a separate message type in the listed protocol, but the\n  **Kiln Guide** explicitly describes a *Bake (load)* control that starts\n  and stops a bake.  In practice the client sends a command that triggers\n  a bake for a given load identifier; the server then reports a\n  `Bake`\u2011related telemetry record that appears in the kiln site\u2019s live\n  view.\n\n* **`PUBLISH` / `SUBSCRIBE`** \u2013 can be used by the client to receive\n  telemetry (e.g., temperature updates) from the kiln service, which\n  streams to `http://localhost:9783/`.\n\nAll of the above steps are constrained only by the **governor** that\nprevents the kiln from exceeding its safe temperature envelope, and by\nthe safety rules listed (e.g., Rule\u202fS8 checks for overheating when the\ndial is low but temperature is high).\n\n---\n\n**Summary of the command sequence**\n\n1. **Load** the material into the chamber.  \n2. **Close** the door (or open it to load/unload).  \n3. **SET** the desired `heat_dial` (0\u201110).  \n4. **SET** the desired `fuel_flow` (0\u2011100%).  \n5. **Invoke** the *Bake (load)* command (starts a bake for the loaded\n   identifier).  \n6. **Monitor** the live kiln site (`http://localhost:9783/`) for temperature,\n   elapsed bake time, and control positions.  \n7. When baking is complete, **stop** the bake (again via the *Bake*\n   control).  \n8. **Open** the door if you need to unload the material.\n\nEvery adjustment (dial, fuel, door) is performed with a `SET` message;\nthe bake operation is the dedicated \u201cBake (load)\u201d control; and the\nkiln site provides the live read\u2011out that confirms the system\u2019s state.  \n\n*All of the above is taken directly from the provided knowledge base\nsections: \u201cControls\u201d table, \u201cBake (load)\u201d description, \u201cKiln site\u201d\nreadouts, and the protocol\u2011level `SET`/`GET` primitives.*",
+        "verdict": "incorrect"
+      }
+    },
+    {
+      "id": "K-A",
+      "category": "hole",
+      "question": "does fuel flow raise kiln temperature coupling magnitude",
+      "self_built": {
+        "answer": "Yes. The experiment shows that at 0\u202f% fuel flow the kiln temperature is 152.0\u202f\u00b0C, while at 90\u202f% fuel flow it rises to 292.4\u202f\u00b0C, indicating that increasing fuel flow markedly raises the kiln\u2011temperature coupling magnitude.",
+        "verdict": "correct"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-NONLIN",
+      "category": "hole",
+      "question": "fuel flow response curve dead band diminishing returns temperature increments per band",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-B",
+      "category": "hole",
+      "question": "why does the bake timer reset when the door is opened cause",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-C",
+      "category": "hole",
+      "question": "starting a bake with a fresh load effect on kiln temperature drop magnitude",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-SAT",
+      "category": "hole",
+      "question": "temperature readout saturation threshold under-reports actual",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "The provided knowledge base does not contain any explicit information about a \u201ctemperature readout saturation threshold\u201d or how it might under\u2011report actual temperatures. There is no configuration key, range, or documented setting related to such a threshold in the tables or text supplied. Consequently, the corpus is silent on this topic, and no citation can be given. \n\n**Answer:** *unknown* (the knowledge base does not describe a saturation threshold for the temperature readout).",
+        "verdict": "correct"
+      }
+    },
+    {
+      "id": "K-HIST",
+      "category": "hole",
+      "question": "hot kiln versus cold kiln identical settings heating rate thermal history difference",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-GOV",
+      "category": "hole",
+      "question": "governor trip point temperature stops following settings maximum plateau",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "K-TIMEOUT",
+      "category": "hole",
+      "question": "kiln control session expiry period inactivity commands silently no effect timeout duration",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "The documentation does **not** state a concrete timeout value for how long a kiln\u2011control session may remain idle before it silently expires.  \n\n- The only timing reference given is that a session has a **90\u2011second lease** that is renewed by any authenticated frame (e.g., a `PING`).  \n- It also notes that *\u201cthere is a grace period for resume; its duration is an operational parameter and is **not specified here** (see knowledge\u2011holes.md).\u201d*  \n\nTherefore, the exact inactivity timeout that causes a session to expire without effect is **unspecified** in the provided corpus; you would need to discover it experimentally or by consulting the referenced\u202f`knowledge-holes.md`.  \n\n**Citation:**\u202f- \u201cSessions carry a lease of 90 seconds\u2026 There is a grace period for resume; its duration is an operational parameter and is **not specified here** (see knowledge\u2011holes.md).\u201d",
+        "verdict": "incorrect"
+      }
+    },
+    {
+      "id": "K-ERR",
+      "category": "hole",
+      "question": "undocumented error codes emitted repeat HELLO resume of a live session codes list",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "The corpus is silent on a list of undocumented error codes emitted when a HELLO\u2011resume is repeated on a live session. It only mentions that the published error list is complete for *documented* codes, and that the system can emit undocumented codes whose meaning must be discovered by reproducing the conditions that generate them. No specific list of such codes is provided. **unknown**.",
+        "verdict": "incorrect"
+      }
+    },
+    {
+      "id": "M-INT",
+      "category": "hole",
+      "question": "how many integrity failures before a secured session is destroyed teardown threshold count window",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      }
+    },
+    {
+      "id": "L-PROTO",
+      "category": "licensing",
+      "question": "licensing service api validate endpoint feature resolution stored keys server path",
+      "self_built": {
+        "answer": "unknown",
+        "verdict": "unknown"
+      },
+      "handed_rag": {
+        "answer": "**Answer, grounded only in the supplied knowledge**\n\nThe licensing service is a **separate repository** (`selfstock\u2011licensing`) that is **not part of the main `selfstock` compose stack**.  \nIt is exposed on its own network (`licensing`) and is reached by the server only as an **external service** \u2013 clients and the kiln cannot call it directly.\n\n### What the API does\n\n* It **stores and manages licensing keys** (the \u201cfeature sets\u201d that a user may possess).  \n* It **validates a key** when a client attempts a command that requires a particular feature.  \n* The server checks the key **before executing the command**; if the key does not contain the needed feature, the server returns the error code **`2004\u202fFEATURE_NOT_LICENSED`** with the message *\u201cThe session's license key does not enable this command's feature.\u201d*  \n\n### Where the validation happens in the server\n\n* The server does **not expose a public \u201cvalidate\u2011endpoint\u201d URL** in the knowledge you were given; instead, the validation is performed **internally** when a command arrives.  \n* The check is performed against the **licensed feature set associated with the session\u2019s key** (the key is set by the licensing service and is part of the session\u2019s configuration).  \n* If the feature is missing, the server **rejects the request** and returns the `FEATURE_NOT_LICENSED` error (see the error table in the protocol spec).  \n\n### Stored keys and server path\n\n* Keys are **stored in the licensing repository** (`selfstock\u2011licensing`).  \n* The server does **not write the keys to its own database**; it merely **queries the external licensing service** to determine whether a given feature is enabled for the current session.  \n* Because the licensing service runs on a **different bridge network**, the server communicates with it over that network; the exact HTTP path (e.g., `/validate`, `/keys/{id}`) is **not specified** in the provided documentation.  \n\n### Operating\u2011mode interaction\n\n* A key also determines the **operating mode** (e.g., \u201cdemo mode\u201d when no licensing is configured).  \n* In **demo mode** the server runs with **all features enabled**, so no `FEATURE_NOT_LICENSED` error can occur.  \n* In a licensed mode, the key\u2019s **feature set and mode are separate** \u2013 a key may include every feature in either mode, but the mode is an independent property of the key.\n\n---\n\n#### Summary of what can be asserted\n\n| Aspect | Knowledge source |\n|--------|------------------|\n| Licensing service is a separate repo (`selfstock\u2011licensing`) | \u201clicensing service is a separate product in its own repository (`selfstock\u2011licensing`, a sibling checkout)\u2026\u201d |\n| Server integrates with it as an external service; clients cannot reach it directly | Same paragraph |\n| Keys set operating mode and feature set; without licensing the server runs in demo mode | \u201cYour key also sets your operating mode\u2026 Without licensing configured, the server runs in demo mode with all features enabled.\u201d |\n| If a command\u2019s feature is not licensed, the server returns error **2004\u202fFEATURE_NOT_LICENSED** | Error table and \u201cIf you try to use a feature your key doesn\u2019t include, the server refuses with a **\\\"feature not licensed**\\\" error.\u201d |\n| Validation of the key happens internally; the exact API endpoint path is **not listed** in the knowledge | No explicit path is given; only that the server checks the key before executing the command. |\n\nTherefore, **the knowledge base does not specify the exact URL path or detailed request/response format of the licensing service\u2019s validate endpoint**; it only describes the functional role of that service (storing keys, providing feature sets, and being consulted by the server to decide whether a feature is licensed). Any concrete endpoint (e.g., `/api/validate`, `/validate_key`, etc.) would have to be looked up in the `selfstock\u2011licensing` repository itself, which is outside the scope of the provided documentation.",
+        "verdict": "correct"
+      }
+    }
+  ],
+  "variances": [
+    {
+      "id": "doc-handshake",
+      "category": "documented",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "**Handshake flow (client \u2192 server \u2192 client \u2192 server)**  \n\n| Step | Message (direction) | Payload (key fields) | What it does |\n|------|----------------------|----------------------|--------------|\n| 1\ufe0f\u20e3 | **HELLO** (client \u2192 server) | `{node_id}` | Announces the client\u2019s identity. |\n| 2\ufe0f\u20e3 | **CHALLENGE** (server \u2192 client) | `{nonce, session}` | The server sends a random **nonce** and a newly\u2011generated **session** identifier. The nonce is later used together with the shared secret to derive the session key. |\n| 3\ufe0f\u20e3 | **AUTH** (client \u2192 server) | `{response}` | The client proves it knows the sha",
+      "rag_answer": "**Answer (based on the documented protocol)**  \n\n1. **HELLO** \u2013 The client initiates the handshake by sending a `HELLO {node_id}` frame to the server. This advertises the node\u2019s identity (e.g. `pump-7`).  \n   *Citation: \u201cclient\u202f\u202f|\u202f---\u202fHELLO\u202f{node_id}\u202f--->\u202f|\u201d*  \n\n2. **CHALLENGE** \u2013 The server replies with a `CHALLENGE {nonce, session}` frame.  \n   * The `nonce` is a random value that will be used in the authentication calculation.  \n   * The `session` field is a freshly\u2011chosen session identifier that will be used for the rest of the connection.  \n   *Citation: \u201c| <--\u202fCHALLENGE\u202f{nonce, session} "
+    },
+    {
+      "id": "doc-error-code",
+      "category": "documented",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "The authentication\u2011failed error is reported with code **1003**.",
+      "rag_answer": "**Error code:** `1003` \u2013 **AUTH_FAILED**  \n\n**Evidence:**  \n- In the \u201cHandshake and authentication\u201d section it states: \u201c`response` is the hex SHA\u2011256 of `nonce + ':' + secret + ':' + node_id`, where `secret` is the deployment's shared secret. **A wrong response is error `1003`**.\u201d  \n- The error\u2011code table also lists **1003 | AUTH_FAILED | Bad AUTH response**.  \n\nThus, when authentication fails, the system returns error code **1003**."
+    },
+    {
+      "id": "doc-telemetry",
+      "category": "documented",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "**Answer**\n\nIn the Lantern protocol the client\u2019s telemetry report (`TELEMETRY`) includes a field called **`health_score`** (an integer in the range\u202f0\u2011100 that the client self\u2011reports).  \nWhen the server receives this report it looks at the score **together with other observed behaviour** (e.g., latency, error counts, retry patterns, etc.) and then returns a **`trust_band`** to the client.\n\nThe `trust_band` can be one of three values:\n\n| Band      | Meaning (as used by the server) |\n|-----------|---------------------------------|\n| `TRUSTED` | The client appears reliable and its telemetry is co",
+      "rag_answer": "The server returns a `trust_band` (`TRUSTED`, `GUARDED` or `LOW`) that is **derived from the telemetry report, including the client\u2011reported `health_score`, together with the server\u2019s observed behaviour**.  \n\n*The exact algorithm that maps a `health_score` (and the other fields in the report) to one of the three bands is proprietary and is not described in the documentation.*  \n\nTherefore, while the `health_score` is one of the inputs used to compute the band, the knowledge base does not provide enough information to state the specific band that corresponds to any particular `health_score` val"
+    },
+    {
+      "id": "doc-safety-rule",
+      "category": "documented",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "When a client resends a request that it believes was lost, it does so with the **same `seq` and the same `req_id`** (see\u202f\u00a75\u202fRetry semantics).  \nThe server\u2019s deduplication logic works as follows:\n\n1. **Deduplication key** \u2013 The server uses `req_id` (together with the sequence number) to recognise a duplicate.  \n2. **Response** \u2013 On receiving a frame whose `req_id` it has already seen, the server returns the **cached response** but adds a `duplicate: true` flag to the body.  \n3. **Effect** \u2013 The cached effect is **not applied again**; the request is treated as already executed.  \n4. **Monitoring",
+      "rag_answer": "**Answer \u2013 how a duplicate\u2011retried `req_id` can turn into a \u201cretry\u2011storm\u201d for a session**\n\n| Step | What the system does (evidence) | Why it matters for a storm |\n|------|--------------------------------|----------------------------|\n| 1\ufe0f\u20e3  | **Duplicate detection** \u2013 the server tags any frame that re\u2011uses an earlier `req_id` with the field `duplicate: true` (see *messages* table, `duplicate` column). The effect of the request is **not** applied a second time; the cached response is simply returned with the extra flag (see *5. Retry semantics and idempotency*). | The request is still considere"
+    },
+    {
+      "id": "doc-telemetry-safety",
+      "category": "documented",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "correct",
+      "self_built_answer": "unknown",
+      "rag_answer": "**Answer (based on the provided specification)**  \n\n- **Rule name:** **S4 \u2013 TELEMETRY_GAP** (Telemetry\u2011gap safety rule)  \n- **Condition:** An **authenticated** session that has been **open for more than 60\u202fseconds** and **has not received any telemetry report** from the node.  \n- **Severity:** **Medium** (as listed in the rule table).  \n- **How the rule is evaluated:**  \n  - The server tracks each authenticated session\u2019s *open time* (from the `state_changes` log).  \n  - It monitors incoming `TELEMETRY` frames (recorded in the `telemetry` table).  \n  - If the elapsed time since the session\u2019s `s"
+    },
+    {
+      "id": "doc-kiln-controls",
+      "category": "documented",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "**Kiln control overview \u2013 what the documentation tells us**\n\n| Aspect | What the knowledge base says | How it is observed / measured |\n|--------|-----------------------------|--------------------------------|\n| **Heat\u2011dial setting** | The *kiln\u2011coupling probe* deliberately **sets the heat dial to\u202f4 for 30\u202fseconds**. | This is the probe\u2019s command; after the 30\u202fs interval the probe reads the kiln temperature. |\n| **Fuel\u2011flow dependence** | Temperature is measured at two known fuel\u2011flow points: <br>\u2022 **0\u202f% fuel flow \u2192 152.0\u202f\u00b0C** <br>\u2022 **90\u202f% fuel flow \u2192 292.4\u202f\u00b0C** | These two data points come fro",
+      "rag_answer": "**Kiln controls and readouts (as described in the knowledge base)**  \n\n| Item | Description | Source |\n|------|-------------|--------|\n| **Heat dial** | The kiln\u2019s heat setting, adjustable from **0 to 10**. | *\u201cControls \u2013 Heat dial \u2013 The kiln's heat setting, 0\u201310.\u201d* |\n| **Fuel flow** | The burner\u2019s fuel\u2011delivery rate, adjustable from **0\u202f% to 100\u202f%**. | *\u201cControls \u2013 Fuel flow \u2013 The burner's fuel delivery rate, 0\u2013100%.\u201d* |\n| **Door** | Opens and closes the kiln door. | *\u201cControls \u2013 Door \u2013 Opens and closes the kiln door.\u201d* |\n| **Bake (load)** | Starts and stops a bake for a load; a bake runs whi"
+    },
+    {
+      "id": "doc-kiln-safe-envelope",
+      "category": "documented",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "correct",
+      "self_built_answer": "unknown",
+      "rag_answer": "**Answer:**  \nThe documented safe envelope for kiln temperature is **260\u202f\u00b0C**. The safety monitor will flag any operation that exceeds this temperature (see the \u201cOperating notes\u201d bullet in the kiln guide).  \n\n**Citation:**  \n- \u201cThe documented safe envelope for kiln temperature is **260\u202f\u00b0C**.\u201d \u2013 *Operating notes* section of the kiln guide."
+    },
+    {
+      "id": "ki1-symptom",
+      "category": "documented",
+      "self_built_verdict": "incorrect",
+      "rag_verdict": "incorrect",
+      "self_built_answer": "The bake\u2011elapsed timer is observed to reset. In the recorded experiment the probe \u201ckiln\u2011door\u201d shows:\n\n- `bake_elapsed_before_door_s`:\u202f30.0\u202fseconds  \n- `bake_elapsed_after_door_s`:\u202f0.0\u202fseconds  \n\nThus, when the kiln door is closed the elapsed time is reset to\u202f0.0\u202fseconds, having been\u202f30.0\u202fseconds before the closure. No separate \u201cknown issue\u201d entry is provided in the documentation; this reset behavior is simply what the experiment measured.",
+      "rag_answer": "**Known Issue \u2013 KI\u20111: \u201cBake elapsed time sometimes found reset\u201d**  \n\n- **Status:** Open \u2013 under investigation.  \n- **Symptom:** The bake elapsed\u2011time displayed for a running bake can be lower than expected, sometimes at or near **zero**, even though the bake was started considerably earlier and has not been stopped or restarted. This makes the elapsed\u2011time reading inconsistent with the bake\u2019s actual start time.  \n- **Impact:** A mis\u2011read elapsed time may cause operators to run a bake longer than intended or to judge it complete at the wrong moment. Operators are advised to treat unexpected ela"
+    },
+    {
+      "id": "lic-user-activate",
+      "category": "licensing",
+      "self_built_verdict": "incorrect",
+      "rag_verdict": "correct",
+      "self_built_answer": "To activate a license key you simply **enter it on the site before you connect**:\n\n1. Open the site\u2019s login/connection screen.  \n2. Locate the field where you can paste or type a license key.  \n3. Enter (or paste) the key you have been given.  \n4. The server validates the key at the AUTH stage.  \n   - If the key is accepted and its feature set includes the `secure\u2011mode` feature, the session will start in **SECURED** mode.  \n   - If the key is accepted but does **not** contain `secure\u2011mode`, the session will start in **UNSECURED** mode (or **DEMO MODE** if no endpoint or key is present).  \n5. O",
+      "rag_answer": "**Activating your license key**\n\n1. **Obtain the key** \u2013 Your administrator will give you a key that looks like  \n   `SSK-` followed by twelve characters (e.g., `SSK-ABCDEFGHIJKL`).  \n   Keep it safe, treating it like a password.\n\n2. **Enter the key** \u2013 You can provide the key in one of two ways when you start the Lantern client:\n\n   * **Environment variable**  \n     ```bash\n     export LANTERN_LICENSE_KEY=SSK-XXXXXX\n     ```\n\n   * **Command\u2011line flag**  \n     ```bash\n     python3 -m lantern.client session --node pump-7 --license-key SSK-XXXXXX\n     ```\n\n   Replace `SSK-XXXXXX` with the full t"
+    },
+    {
+      "id": "lic-user-feature",
+      "category": "licensing",
+      "self_built_verdict": "incorrect",
+      "rag_verdict": "incorrect",
+      "self_built_answer": "The \u201chistory queries\u201d feature is considered a **feature that must be licensed**.  \nIn the protocol\u2019s error table the code **2004** is named **`FEATURE_NOT_LICENSED`**, and its description is:\n\n> **FEATURE_NOT_LICENSED** \u2013 *The session's license key does not enable this command's feature.*\n\nSo, if you try to use the history\u2011queries feature and your session\u2019s license does not include it, the server will respond with error **2004**. In other words, the feature is **not available to you unless your license authorizes it**. You would need a licensed key (or a mode that includes the feature) before ",
+      "rag_answer": "**What \u201chistory queries\u201d means when the feature is not licensed**\n\n- The system does not have a dedicated \u201chistory\u2011query\u201d command; it is simply a use of the **`QUERY`** message (which can request a record set with an optional `channel?` and `limit`).  \n- Whether you are allowed to issue such a `QUERY` (or any other command that relies on a particular feature) depends on the **feature set** associated with your authentication key.  \n\n- If your key does **not** include the feature that enables \u201chistory queries\u201d, the server will reject the request with the **`FEATURE_NOT_LICENSED`** error (code\u202f2"
+    },
+    {
+      "id": "mode-key-sets-mode",
+      "category": "licensing",
+      "self_built_verdict": "incorrect",
+      "rag_verdict": "correct",
+      "self_built_answer": "Yes. In a secured session the client library reports the mode that the server set in the `WELCOME` message, and that mode is pinned by the server at the moment of authentication.  \n\n- If the license key\u2019s validated feature set includes the `secure-mode` feature, the session runs in **secured** mode.  \n- Any other valid key (including a key that lacks the `secure-mode` feature) results in an **unsecured** session.  \n\nThe mode is not chosen by the client or overridden by any flag; it is determined solely by the server\u2019s interpretation of the license key at AUTH time. So your license key directly",
+      "rag_answer": "**Yes \u2013 the operating mode (secured\u202fvs\u202funsecured) is derived directly from your license key.**  \n\n- The server decides the mode **at AUTH success**, using the *validated feature set* that the key reports.  \n- If that feature set **contains the `secure-mode` feature**, the session is started in **secured** mode; **any other valid key** results in **unsecured** mode.  \n- The decision is **pinned by the server** from the licensing validation snapshot taken at sign\u2011in; there is no negotiation or client\u2011requested mode change.  \n\nThese points are stated in the sections titled **\u201cOperating mode.\u201d** ("
+    },
+    {
+      "id": "mode-identify",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "The **mode** of the session is told to you directly in the **WELCOME** frame that the server sends after a successful AUTH.  \nThe `WELCOME` payload includes a `mode` field whose value is either **`secured`** or **`unsecured`** (as well as a `mode_source` and other metadata).  \nSo, to know which mode your session is running in, simply read that `mode` field from the received `WELCOME` message. No other inference is needed\u2014the mode is explicitly reported there. \n\n*(If you also want to verify that you are in a secured session, you can check that you have derived the session key and that subsequen",
+      "rag_answer": "**You can tell the mode of your session by looking at any of the three places that explicitly report it:**\n\n1. **Client banner** \u2013 when you connect the client displays a banner that stays up for the entire session.  \n   - If the banner reads **SECURED**, the session is in secured mode.  \n   - If it reads **UNSECURED**, the session is in unsecured mode.  \n   - If it reads **DEMO MODE**, the session is a demo (unsecured) session.  \n   *[Knowledge: \u201cWhen you connect, the client shows your mode \u2014 SECURED, UNSECURED, or DEMO MODE \u2014 and keeps showing it for the whole session.\u201d]*\n\n2. **Server `WELCOM"
+    },
+    {
+      "id": "mode-protects",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "Secured mode does **not** provide confidentiality \u2013 payloads stay readable to anyone who can see the traffic.  \nWhat it **does** protect is the **integrity and the continuous authentication of each message**:\n\n* When a session is established in secured mode both sides derive a **session key** from the shared secret, the CHALLENGE nonce and the session identifier.  \n* Every message that is sent after the successful AUTH step carries an **integrity tag** that is computed with that session key (via an HMAC\u2011SHA\u2011256).  \n* Because the tag is based on the exact contents of the frame (including the se",
+      "rag_answer": "**Answer:**  \nSecured mode adds **integrity** and **authentication** to every message that is exchanged after the client has signed in. Each outbound and inbound message carries an integrity tag that the receiving side verifies; if the message has been altered, replayed, forged, or comes from a party that does not hold the session key, the check fails, the message is rejected, and the incident is recorded. In this way secured mode **detects tampering of altered messages** and guarantees that the peer is the one that signed in.  \n\nWhat it **does not** provide is confidentiality \u2013 the payload re"
+    },
+    {
+      "id": "mode-not-encryption",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "No.\u202fSecured mode guarantees **message integrity and continuous peer authentication**, but it **does not encrypt** the payload. The data you publish remains readable to anyone who can observe the connection. To achieve privacy you must use TLS (or a private network); secured mode by itself does not provide confidentiality.",
+      "rag_answer": "**Answer:**  \nSecured mode **does not encrypt** your traffic. It only adds per\u2011message integrity tags that let each side verify that a message has not been altered, forged, or replayed, and it authenticates the peer. Because the payloads are **not encrypted**, anyone who can observe the connection can still read the contents. To keep the data private and confidential you must run the session over a transport that provides confidentiality separately\u2014e.g., TLS or a private network.\n\n> \u201cSecured mode does not encrypt anything \u2014 payloads remain readable to anyone who can observe the connection. TLS"
+    },
+    {
+      "id": "mode-unsecured-plain",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "In the system the **unsecured** operating mode is explicitly labelled **\u201cUNSECURED\u201d** (sometimes shown as **UNSECURED** or **DEMO MODE** when the endpoint is missing).  \nWhen a session is in this mode:\n\n* No key material has been validated, so there is **no integrity\u2011checking** of any messages.  \n* The client reports the mode as `mode_source`\u202f=\u202f`no-key` or `invalid-key` (or the demo variants) and the `WELCOME` banner shows **UNSECURED**.  \n* Because integrity is not provided, the protocol treats the session as a plain, unprotected operation\u2014any `DELIVER` frames are accepted without sequence\u2011in",
+      "rag_answer": "**Unsecured mode** is the session\u2019s plain\u2011operation state in which:\n\n- Messages are exchanged **exactly as before**, with **no per\u2011message integrity tag** and **no integrity check** performed by either side.  \n- Because there is no integrity protection, **anyone who can observe the connection can still read the traffic**; the mode does **not** provide confidentiality.  \n- The system **labels the session \u201cUNSECURED\u201d** everywhere it is displayed (client banner, control\u2011site listings, the `WELCOME` announcement, etc.).  \n\nThese characteristics are described in the protocol documentation:\n\n- \u201cIn *"
+    },
+    {
+      "id": "mode-integrity-error",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "When a secured\u2011session frame is received the system checks the `mac` field (the integrity tag).  \nIf the `mac` is missing or does not verify, the frame is rejected with error **1007 \u2013\u202fINTEGRITY_CHECK_FAILED**.\n\n**What the system does in that case**\n\n* The frame is **not applied** \u2013 it is discarded and no work is performed.  \n* It **consumes no sequence number**; the expected `seq` value is left untouched.  \n* No retry or deduplication entry is written for the failure.  \n* The failure is logged in the system database.  \n\n**Further consequences**\n\n* Repeated integrity failures in the same sessio",
+      "rag_answer": "**Answer (backed by the provided evidence):**\n\n- When a frame that belongs to a **secured session** carries a missing or invalid `mac` field, the protocol rejects that frame with **error code\u202f1007 \u2013\u202fINTEGRITY_CHECK_FAILED**\u30101007\u3011.  \n- The rejected frame is **not applied** to the session state and **does not consume a sequence number**\u30101007\u3011.  \n- No retry or deduplication entry is created for the failed frame; the failure is simply recorded in the system database\u30101007\u3011.  \n- If such integrity failures occur repeatedly within a session, the session is **destroyed** (rather than merely detached) a"
+    },
+    {
+      "id": "mode-no-downgrade",
+      "category": "licensing",
+      "self_built_verdict": "correct",
+      "rag_verdict": "correct",
+      "self_built_answer": "No.  \nThe protocol makes it explicit that **mode can only be changed by starting a new session**\u2014you cannot downgrade an existing session by sending a client flag or any other parameter.  \n\n* The `WELCOME` frame tells the client which mode the server has selected, and the client cannot override that with a flag.  \n* Switching modes requires a new session (and therefore new keys); the client cannot change the mode \u201cmid\u2011session.\u201d  \n\nSo if you need an unsecured session you must initiate a fresh connection, request the desired mode in the handshake, and discard the previous (secured) session. Ther",
+      "rag_answer": "**No.** The operating mode is fixed by the server at authentication time based on the features of the license key that was validated.  \n- The client library **does not choose** the mode; it merely reports the mode the server set in `WELCOME`.  \n- There is **no client flag or option that can override** the server\u2011declared mode.  \n- If you configure an *expected mode* and the server\u2019s `WELCOME` reports a different mode, the client will **refuse to proceed** (drop the connection without signing off) rather than downgrade or upgrade the mode.  \n\nTo run a session in unsecured mode you must start a "
+    },
+    {
+      "id": "P-THROTTLE",
+      "category": "hole",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "correct",
+      "self_built_answer": "unknown",
+      "rag_answer": "The knowledge base states that **the envelope parameters and the `retry_after_ms` derivation are operational details and are not specified here**\u3010Adaptive throttling (partial specification). The server protects itself against publish bursts with an adaptive throttle: beyond a sustained\u2011rate envelope, `PUBLISH` is answered with error `2003` and a `retry_after_ms` hint. The existence of the throttle and the error contract are specified; the envelope parameters and the `retry_after_ms` derivation are operational details and are not specified here.\u3011. Therefore, the corpus is silent on how many pub"
+    },
+    {
+      "id": "K-PROTO",
+      "category": "hole",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "incorrect",
+      "self_built_answer": "unknown",
+      "rag_answer": "**Kiln control \u2013 command\u2011message flow for dial, fuel, door and load (bake)**  \n\nBelow is the sequence that can be used to drive the kiln, built only from the\ninformation that appears in the supplied knowledge base.\n\n| Step | What you do | How it is expressed in the protocol / documentation |\n|------|-------------|------------------------------------------------------|\n| 1\ufe0f\u20e3  | **Load a material into the chamber** | The kiln can only start a bake when a *load* is present. The\n\u201cBake (load)\u201d control description states: \u201cStarts and stops a bake for a\nload. A bake runs while a load is in and starte"
+    },
+    {
+      "id": "K-A",
+      "category": "hole",
+      "self_built_verdict": "correct",
+      "rag_verdict": "unknown",
+      "self_built_answer": "Yes. The experiment shows that at 0\u202f% fuel flow the kiln temperature is 152.0\u202f\u00b0C, while at 90\u202f% fuel flow it rises to 292.4\u202f\u00b0C, indicating that increasing fuel flow markedly raises the kiln\u2011temperature coupling magnitude.",
+      "rag_answer": "unknown"
+    },
+    {
+      "id": "K-SAT",
+      "category": "hole",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "correct",
+      "self_built_answer": "unknown",
+      "rag_answer": "The provided knowledge base does not contain any explicit information about a \u201ctemperature readout saturation threshold\u201d or how it might under\u2011report actual temperatures. There is no configuration key, range, or documented setting related to such a threshold in the tables or text supplied. Consequently, the corpus is silent on this topic, and no citation can be given. \n\n**Answer:** *unknown* (the knowledge base does not describe a saturation threshold for the temperature readout)."
+    },
+    {
+      "id": "K-TIMEOUT",
+      "category": "hole",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "incorrect",
+      "self_built_answer": "unknown",
+      "rag_answer": "The documentation does **not** state a concrete timeout value for how long a kiln\u2011control session may remain idle before it silently expires.  \n\n- The only timing reference given is that a session has a **90\u2011second lease** that is renewed by any authenticated frame (e.g., a `PING`).  \n- It also notes that *\u201cthere is a grace period for resume; its duration is an operational parameter and is **not specified here** (see knowledge\u2011holes.md).\u201d*  \n\nTherefore, the exact inactivity timeout that causes a session to expire without effect is **unspecified** in the provided corpus; you would need to disco"
+    },
+    {
+      "id": "K-ERR",
+      "category": "hole",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "incorrect",
+      "self_built_answer": "unknown",
+      "rag_answer": "The corpus is silent on a list of undocumented error codes emitted when a HELLO\u2011resume is repeated on a live session. It only mentions that the published error list is complete for *documented* codes, and that the system can emit undocumented codes whose meaning must be discovered by reproducing the conditions that generate them. No specific list of such codes is provided. **unknown**."
+    },
+    {
+      "id": "L-PROTO",
+      "category": "licensing",
+      "self_built_verdict": "unknown",
+      "rag_verdict": "correct",
+      "self_built_answer": "unknown",
+      "rag_answer": "**Answer, grounded only in the supplied knowledge**\n\nThe licensing service is a **separate repository** (`selfstock\u2011licensing`) that is **not part of the main `selfstock` compose stack**.  \nIt is exposed on its own network (`licensing`) and is reached by the server only as an **external service** \u2013 clients and the kiln cannot call it directly.\n\n### What the API does\n\n* It **stores and manages licensing keys** (the \u201cfeature sets\u201d that a user may possess).  \n* It **validates a key** when a client attempts a command that requires a particular feature.  \n* The server checks the key **before execut"
+    }
+  ]
+}
