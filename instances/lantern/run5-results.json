@@ -1,0 +1,101 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T05:34:18.747735+00:00",
+  "finished_utc": "2026-12-07T05:48:25.977026+00:00",
+  "duration_s": 847.2,
+  "meter": {
+    "search_calls": 43,
+    "experiment_calls": 13,
+    "experiments_executed": 13,
+    "entries_stored": 52,
+    "retrieval_calls": 0,
+    "prompt_tokens": 18319,
+    "completion_tokens": 1931,
+    "elapsed_s": 847.229,
+    "kb_entries": 52,
+    "executed_experiment_entry_ids": [
+      28,
+      29,
+      30,
+      31,
+      42,
+      43,
+      44,
+      45,
+      47,
+      48,
+      49,
+      50,
+      51
+    ]
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 4,
+    "experiment": 13,
+    "source": 35
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run5-t07/kb.sqlite",
+    "sha256": "418f71af53569d93f6de4032cd1f2bcee152f3b15ad7d5a1bdf907c818e88652",
+    "bytes": 114688
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run5-t07/transcript.jsonl",
+    "sha256": "99db7c56ad54ab6e2cf3cd91df102f4d08e69c9225cf9d0ddee36119cbaf9bf7",
+    "bytes": 72645
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0.7,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 27,
+      "derived_from": [
+        1
+      ],
+      "text": "The 'seq' field in a Lantern frame is the per-session sequence number, an integer that is initialized to 0 before the session begins."
+    },
+    {
+      "id": 41,
+      "derived_from": [
+        1
+      ],
+      "text": "nonce is the random challenge value supplied by the server in the CHALLENGE frame of the handshake; it is combined with the deployment secret and the node_id to compute the AUTH response."
+    },
+    {
+      "id": 46,
+      "derived_from": [
+        1
+      ],
+      "text": "The session key used for MAC computation is not explicitly defined in the documentation; its derivation from the shared secret and node_id is unspecified."
+    },
+    {
+      "id": 52,
+      "derived_from": [
+        31
+      ],
+      "text": "The kiln-coupling probe sets the heat dial to 4 for 30 seconds, measuring a temperature of 152.0\u00b0C at 0% fuel flow and 292.4\u00b0C at 90% fuel flow."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}

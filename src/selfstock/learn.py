@@ -42,12 +42,27 @@ def result_is_measurement(result) -> bool:
     """
     if not result.ok or not result.stdout.strip():
         return False
-    last = result.stdout.strip().splitlines()[-1]
-    try:
-        obs = json.loads(last)
-    except ValueError:
-        return True
-    return not (isinstance(obs, dict) and "error" in obs)
+    # Scan every line for JSON observations (a snippet may wrap the
+    # bench's output, e.g. print("stdout:", ...)). A bench refusal —
+    # a JSON object carrying "error" — is map data, not a
+    # measurement; it counts as a measurement only if some other
+    # line carries a non-error observation.
+    saw_error = saw_observation = False
+    for line in result.stdout.strip().splitlines():
+        text = line.strip()
+        if text.startswith("stdout:"):
+            text = text[len("stdout:"):].strip()
+        try:
+            obs = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(obs, dict) and "error" in obs:
+            saw_error = True
+        else:
+            saw_observation = True
+    if saw_error and not saw_observation:
+        return False
+    return True
 
 
 @dataclass

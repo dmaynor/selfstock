@@ -252,6 +252,16 @@ class ExperimentExecutionAccountingTests(unittest.TestCase):
             ok=True, stdout='{"compensated": 44.5}', stderr="", returncode=0)))
         self.assertTrue(result_is_measurement(ExperimentResult(
             ok=True, stdout="plain observation text", stderr="", returncode=0)))
+        # A snippet that wraps the bench's refusal in its own print
+        # still only holds a refusal (Lantern run 5, 2026-12-07: the
+        # adapter's {"error": "unknown probe"} came back embedded in
+        # the snippet's stdout and must not count as a measurement).
+        self.assertFalse(result_is_measurement(ExperimentResult(
+            ok=True, stdout='stdout: {"error": "unknown probe: kiln"}\n\nstderr: \n',
+            stderr="", returncode=0)))
+        self.assertTrue(result_is_measurement(ExperimentResult(
+            ok=True, stdout='stdout: {"probe": "mce", "compensated": 44.5}\n\nstderr: \n',
+            stderr="", returncode=0)))
 
 
 class EndToEndTests(unittest.TestCase):

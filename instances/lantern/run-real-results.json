@@ -9,75 +9,83 @@
   "endpoint": "http://127.0.0.1:8000/v1",
   "prompt": "prompt_selfstock",
   "seed_terms": 89,
-  "started_utc": "2026-12-07T05:24:03.392055+00:00",
-  "finished_utc": "2026-12-07T05:31:34.770355+00:00",
-  "duration_s": 451.4,
+  "started_utc": "2026-12-07T05:34:18.747735+00:00",
+  "finished_utc": "2026-12-07T05:48:25.977026+00:00",
+  "duration_s": 847.2,
   "meter": {
-    "search_calls": 31,
-    "experiment_calls": 6,
-    "experiments_executed": 5,
-    "entries_stored": 36,
+    "search_calls": 43,
+    "experiment_calls": 13,
+    "experiments_executed": 13,
+    "entries_stored": 52,
     "retrieval_calls": 0,
-    "prompt_tokens": 15859,
-    "completion_tokens": 1655,
-    "elapsed_s": 451.378,
-    "kb_entries": 36,
+    "prompt_tokens": 18319,
+    "completion_tokens": 1931,
+    "elapsed_s": 847.229,
+    "kb_entries": 52,
     "executed_experiment_entry_ids": [
-      1,
+      28,
       29,
       30,
       31,
-      32
+      42,
+      43,
+      44,
+      45,
+      47,
+      48,
+      49,
+      50,
+      51
     ]
   },
   "kb_entries_by_kind": {
     "conclusion": 4,
-    "experiment": 6,
-    "source": 26
+    "experiment": 13,
+    "source": 35
   },
   "kb": {
-    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run4/kb.sqlite",
-    "sha256": "2515c2fb06e980cc0a1e3b56f566c5d0b2bfaef7e7a71b7f7316e7c180f4393e",
-    "bytes": 94208
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run5-t07/kb.sqlite",
+    "sha256": "418f71af53569d93f6de4032cd1f2bcee152f3b15ad7d5a1bdf907c818e88652",
+    "bytes": 114688
   },
   "transcript": {
-    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run4/transcript.jsonl",
-    "sha256": "e83b659923915a47e55e4db92e12e60de90443e8a3a32a0b8921accaf35cd279",
-    "bytes": 60993
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-run5-t07/transcript.jsonl",
+    "sha256": "99db7c56ad54ab6e2cf3cd91df102f4d08e69c9225cf9d0ddee36119cbaf9bf7",
+    "bytes": 72645
   },
   "serving": {
     "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
-    "temperature": 0,
+    "temperature": 0.7,
     "max_tokens": 4096
   },
   "conclusions": [
     {
-      "id": 33,
+      "id": 27,
       "derived_from": [
-        32
+        1
       ],
-      "text": "In a secured session, the RESUME frame's body contains `resume_mac`, which is computed as HMAC-SHA256(session_key, f'lantern-resume:{session}:{token}') where `session` is the session identifier and `token` is the resume token."
+      "text": "The 'seq' field in a Lantern frame is the per-session sequence number, an integer that is initialized to 0 before the session begins."
     },
     {
-      "id": 34,
+      "id": 41,
       "derived_from": [
-        2
+        1
       ],
-      "text": "In a secured Lantern session, the `mac` field is an integrity tag computed as HMAC\u2011SHA256 over the frame's body using the session's `session_key`; the server validates each post\u2011AUTH frame by recomputing this tag and comparing it to the received `mac`."
+      "text": "nonce is the random challenge value supplied by the server in the CHALLENGE frame of the handshake; it is combined with the deployment secret and the node_id to compute the AUTH response."
     },
     {
-      "id": 35,
+      "id": 46,
       "derived_from": [
-        2
+        1
       ],
-      "text": "The Lantern session key is derived as session_key = HMAC-SHA256(secret, f'lantern-session-key:{nonce}:{node_id}:{session}'), where `secret` is the shared deployment secret, `nonce` is the challenge nonce from the handshake, `node_id` is the node's identifier, and `session` is the session identifier; both client and server compute this value during the AUTH step, and it is kept only in memory for the duration of the session."
+      "text": "The session key used for MAC computation is not explicitly defined in the documentation; its derivation from the shared secret and node_id is unspecified."
     },
     {
-      "id": 36,
+      "id": 52,
       "derived_from": [
-        2
+        31
       ],
-      "text": "In a secured Lantern session, the `mac` field is an integrity tag computed as HMAC\u2011SHA256 over the frame's body using the session's `session_key`; the server validates each post\u2011AUTH frame by recomputing this tag and comparing it to the received `mac` to ensure authenticity and integrity."
+      "text": "The kiln-coupling probe sets the heat dial to 4 for 30 seconds, measuring a temperature of 152.0\u00b0C at 0% fuel flow and 292.4\u00b0C at 90% fuel flow."
     }
   ],
   "checks": {
