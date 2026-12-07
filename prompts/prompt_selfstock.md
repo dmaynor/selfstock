@@ -118,3 +118,19 @@ of reconstructing something plausible.
    closed by a measurement, not by finding more text. When
    searching leaves a gap open, experiment on it; reading alone
    never closes a gap.
+
+## 8. Web research (David, 2026-12-07)
+
+The local corpus documents the system you are studying. It does
+not cover the general craft and method vocabulary on your seed
+page — terms like reverse engineering, protocol analysis,
+fuzzing, state machine inference. Those are general knowledge,
+not local facts. When a run enables web research, use it for
+exactly that: the background the corpus cannot contain.
+
+Web material is external and unverified. Treat it exactly like
+any other researched material: a claim with a source — store it
+with its URL — not knowledge. The §7 duties apply to it in full:
+where a web claim can be tested against the system in front of
+you, test it; where it cannot, keep it labelled source-derived
+and untested.

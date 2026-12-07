@@ -20,6 +20,7 @@ def approx_tokens(text: str) -> int:
 @dataclass
 class Meter:
     search_calls: int = 0
+    web_calls: int = 0
     experiment_calls: int = 0
     experiments_executed: int = 0
     entries_stored: int = 0
@@ -34,6 +35,7 @@ class Meter:
     def summary(self) -> dict:
         return {
             "search_calls": self.search_calls,
+            "web_calls": self.web_calls,
             "experiment_calls": self.experiment_calls,
             "experiments_executed": self.experiments_executed,
             "entries_stored": self.entries_stored,

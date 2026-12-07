@@ -24,6 +24,7 @@ import urllib.request
 
 from .learn import BudgetExceeded, LearningContext
 from .meter import approx_tokens
+from .tools import WebFetchError
 
 _ERR_Q_RE = re.compile(r"What does error code (\S+) indicate\?")
 _FACT_Q_RE = re.compile(r"What is the (.+?) of the (.+?)\?")
@@ -258,6 +259,36 @@ leave a question open, form a hypothesis and answer it by experiment, then \
 conclude from the evidence. You will not have corpus or simulator access later — \
 only what you store. Searches, experiments, and storage are metered."""
 
+_WEB_TOOL_PROTOCOL = """
+Web research is enabled for this run (the actions below exist only when it is):
+{"action": "web_search", "query": "..."} — search the public web; returns \
+titles, URLs, and snippets. Web results are external and unverified: a \
+snippet is a lead, not knowledge, exactly like a corpus snippet
+{"action": "web_fetch", "url": "..."} — fetch a page (one found by web_search, \
+or a URL a fetched page names) and return its readable text
+{"action": "web_store", "url": "..."} — store a fetched page as source \
+evidence; the entry records the page's URL and the query that found it
+The local corpus documents the system under study; it does not cover general \
+craft and method knowledge. The web is for that: background your corpus \
+cannot contain. Web material enters your knowledge base only through \
+web_store, as source entries carrying their URL — treat every web claim as \
+researched material under your standing duties (verify it by experiment \
+where it can be tested; otherwise keep it labelled source-derived). Some \
+URLs are refused by the host — this project's own repositories among them; \
+a refusal is final for that URL, is recorded on the run record, and is not \
+a gap to work around. Web searches and fetches are metered under their own \
+budget, separately from corpus searches."""
+
+
+def tool_protocol(web_enabled: bool = False) -> str:
+    """The tool protocol the model actually saw. Web actions are
+    stated only when the run has web research enabled — an unstated
+    contract is where runs die, and so is a stated one the host will
+    not honour (the run-3 lesson, 2026-12-07)."""
+    if web_enabled:
+        return _TOOL_PROTOCOL + _WEB_TOOL_PROTOCOL
+    return _TOOL_PROTOCOL
+
 
 class LLMDriver:
     name = "llm"
@@ -270,13 +301,16 @@ class LLMDriver:
 
     def learn(self, seed_terms: list[str], ctx: LearningContext) -> None:
         from .prompts import load_prompt
-        system = load_prompt(self.learn_prompt) + "\n\n---\n\n" + _TOOL_PROTOCOL
+        system = (load_prompt(self.learn_prompt) + "\n\n---\n\n"
+                  + tool_protocol(ctx.web_enabled))
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": "Seed terms:\n" + "\n".join(f"- {t}" for t in seed_terms)
              + (f"\n\nBench simulator path: {ctx.simulator_path}" if ctx.simulator_path else "")},
         ]
         read_docs: dict[str, str] = {}
+        web_pages: dict[str, str] = {}
+        web_queries: dict[str, str] = {}
         for _ in range(self.max_steps):
             reply = self.chat(messages)
             ctx.meter.prompt_tokens += sum(approx_tokens(m["content"]) for m in messages[-2:])
@@ -336,13 +370,34 @@ class LLMDriver:
                         derived_from=[int(i) for i in action["evidence"]],
                         items=action.get("items"))
                     obs = f"conclusion stored as entry {cid}"
+                elif kind == "web_search":
+                    hits = ctx.web_search(action["query"], k=5)
+                    for h in hits:
+                        web_queries.setdefault(h.url, action["query"])
+                    obs = "\n".join(
+                        f"{h.title}\n{h.url}\n{h.snippet}" for h in hits
+                    ) or "no hits"
+                elif kind == "web_fetch":
+                    text = ctx.web_fetch(action["url"])
+                    web_pages[action["url"]] = text
+                    obs = text[:3000]
+                elif kind == "web_store":
+                    url = action["url"]
+                    text = web_pages.get(url)
+                    if text is None:
+                        text = ctx.web_fetch(url)
+                        web_pages[url] = text
+                    ids = ctx.store_web_source(
+                        text, url=url,
+                        query=web_queries.get(url, "direct fetch"))
+                    obs = f"stored {url} as evidence entries {ids}"
                 elif kind == "done":
                     return
                 else:
                     obs = f"unknown action: {kind}"
             except BudgetExceeded:
                 return
-            except (ValueError, KeyError) as exc:
+            except (ValueError, KeyError, WebFetchError) as exc:
                 obs = f"action rejected: {exc}"
             messages.append({"role": "user", "content": obs})
 

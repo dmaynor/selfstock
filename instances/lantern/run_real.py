@@ -42,9 +42,10 @@ REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "src"))
 
 from selfstock.domain import load_seed_terms                 # noqa: E402
-from selfstock.drivers import LLMDriver, _TOOL_PROTOCOL      # noqa: E402
+from selfstock.drivers import LLMDriver, tool_protocol       # noqa: E402
 from selfstock.embeddings import HashingEmbedder             # noqa: E402
 from selfstock.learn import Budget, make_learning_context, run_learning  # noqa: E402
+from selfstock.tools import WebResearch                      # noqa: E402
 
 ADAPTER = HERE / "lantern_probe.py"
 
@@ -122,6 +123,16 @@ def main() -> int:
                          "tagged verify / gap_discovery / gap_closure "
                          "citing the item it serves. A method "
                          "component, recorded in the run record.")
+    ap.add_argument("--web", action="store_true",
+                    help="enable web research (David, 2026-12-07): "
+                         "web search + page fetch alongside corpus "
+                         "search, for the seed page's craft/method "
+                         "terms the local corpus cannot cover. The "
+                         "project's own repositories are blocklisted "
+                         "in the tool; refusals land in the record.")
+    ap.add_argument("--max-web-calls", type=int, default=60,
+                    help="web budget: search + fetch calls share this "
+                         "cap (default 60; only with --web)")
     args = ap.parse_args()
 
     corpus_dir = HERE / "corpus"
@@ -144,9 +155,11 @@ def main() -> int:
     ctx = make_learning_context(
         agent_dir, corpus_dir, HashingEmbedder(),
         budget=Budget(max_search_calls=80, max_experiment_calls=40,
-                      max_entries=500, max_seconds=900),
+                      max_entries=500, max_seconds=900,
+                      max_web_calls=args.max_web_calls if args.web else 0),
         simulator_path=ADAPTER,
-        require_decomposition=args.decomposition)
+        require_decomposition=args.decomposition,
+        web=WebResearch() if args.web else None)
     transcript_path = agent_dir / "transcript.jsonl"
     driver = LLMDriver(
         chat_fn=make_chat_fn(args.base_url, args.model, transcript_path,
@@ -191,7 +204,16 @@ def main() -> int:
         "prompt": "prompt_selfstock",
         "decomposition_required": bool(args.decomposition),
         "tool_protocol_sha256": hashlib.sha256(
-            _TOOL_PROTOCOL.encode("utf-8")).hexdigest(),
+            tool_protocol(args.web).encode("utf-8")).hexdigest(),
+        "web_research": {
+            "enabled": bool(args.web),
+            "max_web_calls": args.max_web_calls if args.web else 0,
+            **summary["web"],
+            "stored_sources": [
+                {"id": e.id, "url": e.source, "query": e.query}
+                for e in entries
+                if e.kind == "source" and e.source.startswith("http")],
+        },
         "seed_terms": len(seed_terms),
         "started_utc": started.isoformat(),
         "finished_utc": finished.isoformat(),
