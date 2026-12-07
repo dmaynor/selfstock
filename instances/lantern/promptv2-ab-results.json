@@ -1,0 +1,174 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "decomposition_required": true,
+  "tool_protocol_sha256": "ad1ccb649dfa0f275d3fff0853723acdaccaf96bf76f57df5b9d58f575b43e2c",
+  "seed_terms": 110,
+  "started_utc": "2026-12-07T14:36:21.952222+00:00",
+  "finished_utc": "2026-12-07T14:48:06.011287+00:00",
+  "duration_s": 704.1,
+  "meter": {
+    "search_calls": 14,
+    "experiment_calls": 0,
+    "experiments_executed": 0,
+    "entries_stored": 63,
+    "retrieval_calls": 0,
+    "prompt_tokens": 15138,
+    "completion_tokens": 3393,
+    "elapsed_s": 704.059,
+    "kb_entries": 63,
+    "executed_experiment_entry_ids": [],
+    "decompositions": 2,
+    "gaps": 0,
+    "verdicts": {
+      "verified": 0,
+      "refuted": 0
+    },
+    "experiment_functions": {}
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 8,
+    "decomposition": 2,
+    "source": 53
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-promptv2/kb.sqlite",
+    "sha256": "9bf390d475d036f2f793fbc581e764372f094d388fb68b8ad07a301c6eb476ce",
+    "bytes": 151552
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-promptv2/transcript.jsonl",
+    "sha256": "13aefbce6bf158588da589f58be8d7bd762260318cb5045f50df3759f31aa839",
+    "bytes": 56821
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 33,
+      "derived_from": [
+        1
+      ],
+      "text": "The Lantern protocol requires the version field `v` to be exactly 1, indicating the LTP/1 specification."
+    },
+    {
+      "id": 34,
+      "derived_from": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "text": "The header fields of a Lantern frame are precisely the six defined components: v (protocol version, must be 1), type (message type string), seq (per\u2011session sequence number), req_id (request identifier or null), body (payload object), and mac (integrity tag string, present only in secured sessions)."
+    },
+    {
+      "id": 35,
+      "derived_from": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "text": "The header fields of a Lantern frame comprise exactly six components: v (protocol version must be 1), type (message type identifier string), seq (per\u2011session sequence number), req_id (request identifier or null), body (payload object), and mac (integrity tag present only in secured sessions)."
+    },
+    {
+      "id": 37,
+      "derived_from": [
+        1
+      ],
+      "text": "The Lantern protocol defines the following message type values: HELLO, CHALLENGE, AUTH, WELCOME, RESUME, PUBLISH, SUBSCRIBE, UNSUBSCRIBE, DELIVER, SET, SETACK, GET, QUERY, SNAPSHOT, TELEMETRY, TELEMETRYACK, PING, PONG, BYE, BYEACK, and ERROR."
+    },
+    {
+      "id": 38,
+      "derived_from": [
+        1
+      ],
+      "text": "A Lantern frame consists of exactly six header fields: `v` (protocol version, must be 1), `type` (message type string), `seq` (per\u2011session sequence number), `req_id` (request identifier or null), `body` (payload object), and `mac` (integrity tag, present only in secured sessions)."
+    },
+    {
+      "id": 39,
+      "derived_from": [
+        1
+      ],
+      "text": "During AUTH, the client computes the response as hex SHA-256(nonce:secret:node_id); a wrong response yields error 1003, commands before AUTH are error 1004, and any frame with v\u22601 triggers error 1002 (as documented in the protocol specification)."
+    },
+    {
+      "id": 40,
+      "derived_from": [
+        1
+      ],
+      "text": "The `mac` field is an integrity tag that must be present on every post\u2011AUTH frame in a secured session; it provides message authenticity and is validated by both client and server."
+    },
+    {
+      "id": 54,
+      "derived_from": [
+        1
+      ],
+      "text": "The server determines the session's operating mode at AUTH time by checking the license key's validated feature set: if the set includes the `secure-mode` feature, the session is created as secured; otherwise it is created as unsecured, and this decision is communicated to the client in the WELCOME frame via the `mode` and `mode_source` fields."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": false,
+    "experiments_executed": false,
+    "sources_stored": true,
+    "experiment_evidence_stored": false,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": false
+}
