@@ -6,12 +6,16 @@
   "meter": {
     "search_calls": 2,
     "experiment_calls": 1,
+    "experiments_executed": 1,
     "entries_stored": 32,
     "retrieval_calls": 0,
     "prompt_tokens": 3875,
     "completion_tokens": 235,
-    "elapsed_s": 2.282,
-    "kb_entries": 32
+    "elapsed_s": 1.905,
+    "kb_entries": 32,
+    "executed_experiment_entry_ids": [
+      31
+    ]
   },
   "kb_entries_by_kind": {
     "conclusion": 1,
@@ -29,7 +33,8 @@
   ],
   "checks": {
     "searches_fired": true,
-    "experiments_ran": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
     "sources_stored": true,
     "experiment_evidence_stored": true,
     "conclusions_written": true,

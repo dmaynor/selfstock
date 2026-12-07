@@ -151,9 +151,16 @@ def main() -> int:
     kb_sha = hashlib.sha256(kb_path.read_bytes()).hexdigest()
     checks = {
         "searches_fired": summary["search_calls"] >= 1,
-        "experiments_ran": summary["experiment_calls"] >= 1,
+        "experiments_attempted": summary["experiment_calls"] >= 1,
+        # Attempted is not executed: a run whose constructions all
+        # failed has experimented on paper only. The pass requires
+        # at least one experiment that actually ran and measured,
+        # with its evidence stored (run 3's defect, 2026-12-07:
+        # 15 attempts, 0 executions, checks all green).
+        "experiments_executed": summary.get("experiments_executed", 0) >= 1,
         "sources_stored": by_kind.get("source", 0) >= 1,
-        "experiment_evidence_stored": len(experiments) >= 1,
+        "experiment_evidence_stored":
+            len(summary.get("executed_experiment_entry_ids", [])) >= 1,
         "conclusions_written": len(conclusions) >= 1,
         "conclusions_cite_evidence": bool(conclusions) and
             all(e.derived_from for e in conclusions),

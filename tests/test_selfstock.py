@@ -173,6 +173,70 @@ class AgentPromptTests(unittest.TestCase):
         self.assertIn(load_prompt("prompt_selfstock")[:200], seen["first_system"])
 
 
+class ExperimentExecutionAccountingTests(unittest.TestCase):
+    """Attempted is not executed. Regression for the Lantern run-3
+    defect (2026-12-07): a real learning run stored 15 probe attempts
+    that all errored on construction as 'experiment' entries, and the
+    run record's checks read green with zero measurements taken. The
+    attempts are evidence — the capability map being drawn — but a
+    run with no executed experiment must not present as one where
+    experimentation occurred."""
+
+    def _run_scripted_replies(self, tmp: str, replies: list[str]):
+        from selfstock.drivers import LLMDriver
+        from selfstock.learn import Budget, make_learning_context, run_learning
+        domain = generate_domain(seed=5)
+        write_domain(domain, Path(tmp) / "dom")
+        ctx = make_learning_context(Path(tmp) / "agent",
+                                    Path(tmp) / "dom" / "corpus",
+                                    HashingEmbedder(), budget=Budget())
+        it = iter(replies)
+        driver = LLMDriver(chat_fn=lambda messages: next(it))
+        summary = run_learning(driver, domain.seed_terms, ctx)
+        return summary, ctx
+
+    def test_errored_probes_are_attempts_not_executions(self):
+        replies = [
+            json.dumps({"action": "probe", "code": "python3 /bench --help"}),
+            json.dumps({"action": "probe", "code": "import no_such_module_xyz"}),
+            json.dumps({"action": "done"}),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            summary, ctx = self._run_scripted_replies(tmp, replies)
+            self.assertEqual(summary["experiment_calls"], 2)
+            self.assertEqual(summary["experiments_executed"], 0)
+            self.assertEqual(summary["executed_experiment_entry_ids"], [])
+            # Attempts are still stored — they are capability-map
+            # evidence — they just cannot pose as measurements.
+            self.assertEqual(ctx.kb.count_by_kind().get("experiment"), 2)
+
+    def test_successful_probe_is_an_execution_with_stored_evidence(self):
+        code = "import json; print(json.dumps({'observed': 44.5}))"
+        replies = [
+            json.dumps({"action": "probe", "code": code}),
+            json.dumps({"action": "done"}),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            summary, ctx = self._run_scripted_replies(tmp, replies)
+            self.assertEqual(summary["experiment_calls"], 1)
+            self.assertEqual(summary["experiments_executed"], 1)
+            self.assertEqual(len(summary["executed_experiment_entry_ids"]), 1)
+
+    def test_result_is_measurement_predicate(self):
+        from selfstock.learn import result_is_measurement
+        from selfstock.tools import ExperimentResult
+        self.assertFalse(result_is_measurement(ExperimentResult(
+            ok=True, stdout='{"error": "unknown probe: x"}', stderr="", returncode=0)))
+        self.assertFalse(result_is_measurement(ExperimentResult(
+            ok=False, stdout="", stderr="SyntaxError", returncode=1)))
+        self.assertFalse(result_is_measurement(ExperimentResult(
+            ok=True, stdout="  ", stderr="", returncode=0)))
+        self.assertTrue(result_is_measurement(ExperimentResult(
+            ok=True, stdout='{"compensated": 44.5}', stderr="", returncode=0)))
+        self.assertTrue(result_is_measurement(ExperimentResult(
+            ok=True, stdout="plain observation text", stderr="", returncode=0)))
+
+
 class EndToEndTests(unittest.TestCase):
     def test_experiment_runs_and_reports_per_category(self):
         with tempfile.TemporaryDirectory() as tmp:

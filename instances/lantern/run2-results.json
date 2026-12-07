@@ -1,0 +1,80 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T04:50:42.627316+00:00",
+  "finished_utc": "2026-12-07T04:56:09.949433+00:00",
+  "duration_s": 327.3,
+  "meter": {
+    "search_calls": 20,
+    "experiment_calls": 7,
+    "entries_stored": 12,
+    "retrieval_calls": 0,
+    "prompt_tokens": 9620,
+    "completion_tokens": 1372,
+    "elapsed_s": 327.322,
+    "kb_entries": 12
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 5,
+    "experiment": 7
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark/kb.sqlite",
+    "sha256": "1a888a596d2c72cbf2db71abd220222254d170140b94e15d9ae4297bd0a64275",
+    "bytes": 40960
+  },
+  "conclusions": [
+    {
+      "id": 2,
+      "derived_from": [
+        1
+      ],
+      "text": "Probe of lantern_probe.py revealed the following top-level functions: _client, _free_port, _server, _step, kiln_coupling, kiln_door, main, mce, throttle, trust."
+    },
+    {
+      "id": 4,
+      "derived_from": [
+        3
+      ],
+      "text": "kiln_door() starts a kiln bake, steps the simulation for 30 seconds, records bake elapsed time before opening the door, opens the door, then returns both the pre\u2011door and post\u2011door elapsed times."
+    },
+    {
+      "id": 7,
+      "derived_from": [
+        6
+      ],
+      "text": "The PROBES dictionary contains the following top\u2011level probe functions: kiln_coupling, kiln_door, mce, throttle, trust."
+    },
+    {
+      "id": 9,
+      "derived_from": [
+        8
+      ],
+      "text": "kiln_coupling() creates two Kiln instances, sets both heat_dial to 4, sets one instance' fuel_flow to 90, steps each simulation for 30 seconds, then returns a dict containing the probe name, the shared heat_dial value, the step duration, and the temperature readings from both kiln instances after the steps."
+    },
+    {
+      "id": 11,
+      "derived_from": [
+        10
+      ],
+      "text": "mce() creates a server, publishes two telemetry messages with different ambient values, retrieves their compensated values, shuts down the server, and returns a dict showing the raw_value and the compensated results for each ambient condition."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_ran": true,
+    "sources_stored": false,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": false
+}

@@ -101,6 +101,7 @@ class ScriptedDriver:
             exp_id = ctx.store_experiment(
                 f"Simulator probe {args} observed: {json.dumps(obs)}",
                 run=code, surface="simulator")
+            ctx.note_experiment_entry(exp_id, result)
             try:
                 if kind == "overdrive":
                     ctx.store_conclusion(
@@ -250,6 +251,7 @@ class LLMDriver:
                     exp_id = ctx.store_experiment(
                         f"Experiment observed: stdout={result.stdout!r} stderr={result.stderr!r}",
                         run=action["code"], surface="sandbox")
+                    ctx.note_experiment_entry(exp_id, result)
                     obs = f"experiment entry {exp_id}: {result.stdout[:1000]}"
                 elif kind == "conclude":
                     cid = ctx.store_conclusion(action["text"],

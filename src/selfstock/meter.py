@@ -21,6 +21,7 @@ def approx_tokens(text: str) -> int:
 class Meter:
     search_calls: int = 0
     experiment_calls: int = 0
+    experiments_executed: int = 0
     entries_stored: int = 0
     retrieval_calls: int = 0
     prompt_tokens: int = 0
@@ -34,6 +35,7 @@ class Meter:
         return {
             "search_calls": self.search_calls,
             "experiment_calls": self.experiment_calls,
+            "experiments_executed": self.experiments_executed,
             "entries_stored": self.entries_stored,
             "retrieval_calls": self.retrieval_calls,
             "prompt_tokens": self.prompt_tokens,

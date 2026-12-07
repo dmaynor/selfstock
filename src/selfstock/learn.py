@@ -12,6 +12,7 @@ finished knowledge base is auditable entry by entry.
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,29 @@ from .tools import CorpusSearch, ExperimentBox, SearchHit
 
 class BudgetExceeded(RuntimeError):
     pass
+
+
+def result_is_measurement(result) -> bool:
+    """Did an experiment EXECUTE — as opposed to being attempted?
+
+    An attempt is any code the agent submitted to the box. An
+    execution is an attempt that ran to a successful exit and
+    produced an observation that is not itself an error report (a
+    JSON object carrying an "error" key is the bench declining, not
+    a measurement). The distinction exists so a run record can never
+    present attempts as experimentation: a run whose constructions
+    all failed has zero executed experiments however many it tried.
+    Failed attempts remain first-class evidence — they are the
+    capability map being drawn — they are just not measurements.
+    """
+    if not result.ok or not result.stdout.strip():
+        return False
+    last = result.stdout.strip().splitlines()[-1]
+    try:
+        obs = json.loads(last)
+    except ValueError:
+        return True
+    return not (isinstance(obs, dict) and "error" in obs)
 
 
 @dataclass
@@ -53,6 +77,7 @@ class LearningContext:
         self.meter = Meter()
         self._start = time.time()
         self._stored_chunk_keys: set[str] = set()
+        self.executed_experiment_ids: list[int] = []
 
     # -- budget ----------------------------------------------------------
     def _check(self, kind: str) -> None:
@@ -93,7 +118,16 @@ class LearningContext:
         """Run an experiment in the sandbox. Raw code in, observation out."""
         self._check("experiment")
         self.meter.experiment_calls += 1
-        return self.box.run(code)
+        result = self.box.run(code)
+        if result_is_measurement(result):
+            self.meter.experiments_executed += 1
+        return result
+
+    def note_experiment_entry(self, entry_id: int, result) -> None:
+        """Register a stored experiment entry as measured evidence
+        when the run that produced it actually executed."""
+        if result_is_measurement(result):
+            self.executed_experiment_ids.append(entry_id)
 
     def store_experiment(self, text: str, *, run: str, surface: str = "simulator") -> int:
         """Store raw experiment evidence: what was run, what was observed."""
@@ -117,6 +151,7 @@ def run_learning(driver, seed_terms: list[str], ctx: LearningContext) -> dict:
     driver.learn(seed_terms, ctx)
     summary = ctx.meter.summary()
     summary["kb_entries"] = ctx.kb.count()
+    summary["executed_experiment_entry_ids"] = list(ctx.executed_experiment_ids)
     return summary
 
 

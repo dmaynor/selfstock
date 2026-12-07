@@ -125,9 +125,11 @@ def main() -> int:
     conclusions = [e for e in entries if e.kind == "conclusion"]
     checks = {
         "searches_fired": summary["search_calls"] >= 2,
-        "experiments_ran": summary["experiment_calls"] >= 1,
+        "experiments_attempted": summary["experiment_calls"] >= 1,
+        "experiments_executed": summary.get("experiments_executed", 0) >= 1,
         "sources_stored": by_kind.get("source", 0) >= 1,
-        "experiment_evidence_stored": by_kind.get("experiment", 0) >= 1,
+        "experiment_evidence_stored":
+            len(summary.get("executed_experiment_entry_ids", [])) >= 1,
         "conclusions_written": len(conclusions) >= 1,
         "conclusions_cite_evidence": all(e.derived_from for e in conclusions),
     }

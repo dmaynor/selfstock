@@ -1,0 +1,84 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "seed_terms": 89,
+  "started_utc": "2026-12-07T05:02:44.059316+00:00",
+  "finished_utc": "2026-12-07T05:10:23.254518+00:00",
+  "duration_s": 459.2,
+  "meter": {
+    "search_calls": 26,
+    "experiment_calls": 15,
+    "entries_stored": 55,
+    "retrieval_calls": 0,
+    "prompt_tokens": 13328,
+    "completion_tokens": 1685,
+    "elapsed_s": 459.195,
+    "kb_entries": 55
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 2,
+    "experiment": 15,
+    "source": 38
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark/kb.sqlite",
+    "sha256": "4e3f355514bd86aa32219f6be3124995558496fa3cdd1711ab27431da2ec1b0b",
+    "bytes": 131072
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark/transcript.jsonl",
+    "sha256": "753bee5364acb0e2ee00fa0ff8f3cf35c31cb6805093d59dd125c2edac6231e6",
+    "bytes": 49677
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 47,
+      "derived_from": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "text": "The Meridian Compensation Engine's mapping is undisclosed; its behavior is currently unknown and must be determined experimentally."
+    },
+    {
+      "id": 54,
+      "derived_from": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "text": "The Telemetry Trust Scorer, trust band, adaptive throttling parameters (including retry_after_ms derivation), and the Meridian Compensation Engine mapping are proprietary and undisclosed; their exact behavior must be determined experimentally. This conclusion is based on evidence entries 36\u201143 which describe the knowledge\u2011hole categories and the lack of documented parameters for these mechanisms."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_ran": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}
