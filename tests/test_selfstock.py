@@ -173,6 +173,23 @@ class AgentPromptTests(unittest.TestCase):
         self.assertIn(load_prompt("prompt_selfstock")[:200], seen["first_system"])
 
 
+class ToolProtocolContractTests(unittest.TestCase):
+    """The probe action's execution contract must be STATED, not
+    assumed (David, 2026-12-07): ExperimentBox always invokes the
+    Python interpreter on a written file, but the protocol text
+    originally never said so, and a model that guesses the code
+    field is a terminal submits shell text as 'code'. The contract
+    text states the mechanics only — nothing about any bench, its
+    probes, or the system's capabilities."""
+
+    def test_protocol_states_the_execution_contract(self):
+        from selfstock.drivers import _TOOL_PROTOCOL
+        text = _TOOL_PROTOCOL.lower()
+        for needle in ("python 3 interpreter", "no shell or terminal",
+                       "shebang", "what the code prints"):
+            self.assertIn(needle, text, needle)
+
+
 class ExperimentExecutionAccountingTests(unittest.TestCase):
     """Attempted is not executed. Regression for the Lantern run-3
     defect (2026-12-07): a real learning run stored 15 probe attempts

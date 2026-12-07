@@ -42,7 +42,7 @@ REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "src"))
 
 from selfstock.domain import load_seed_terms                 # noqa: E402
-from selfstock.drivers import LLMDriver                      # noqa: E402
+from selfstock.drivers import LLMDriver, _TOOL_PROTOCOL      # noqa: E402
 from selfstock.embeddings import HashingEmbedder             # noqa: E402
 from selfstock.learn import Budget, make_learning_context, run_learning  # noqa: E402
 
@@ -181,6 +181,8 @@ def main() -> int:
         "served_models": served_ids,
         "endpoint": args.base_url,
         "prompt": "prompt_selfstock",
+        "tool_protocol_sha256": hashlib.sha256(
+            _TOOL_PROTOCOL.encode("utf-8")).hexdigest(),
         "seed_terms": len(seed_terms),
         "started_utc": started.isoformat(),
         "finished_utc": finished.isoformat(),

@@ -191,9 +191,13 @@ terms for an area you may not know, and tools exposed as JSON actions, one per r
 {"action": "search", "query": "..."} — search the source corpus
 {"action": "read", "doc_id": "..."} — read a document found by search
 {"action": "store", "doc_id": "..."} — store a read document as source evidence
-{"action": "probe", "code": "..."} — run a Python experiment in the sandbox \
-(e.g. probing the bench simulator named in the documents); the observation is \
-stored automatically as experiment evidence and its entry id is returned
+{"action": "probe", "code": "..."} — run a Python experiment (e.g. probing \
+the bench simulator named in the documents). Execution contract: the code is \
+written to a file and executed directly by the Python 3 interpreter in a \
+sandbox directory; there is no shell or terminal — do not submit shell \
+commands, interpreter invocations, or a shebang line. What the code prints \
+is the observation returned; the observation is stored automatically as \
+experiment evidence and its entry id is returned
 {"action": "conclude", "text": "...", "evidence": [ids]} — store a conclusion \
 citing the evidence entry ids it rests on; uncited conclusions are rejected
 {"action": "done"} — finish learning
