@@ -330,6 +330,19 @@ and control sites. Its hole inventory is `protocol/holes.json`
 (14 holes across the categories of §6, each with a scripted
 discoverability probe in `protocol/probe_holes.py`).
 
+**Seed versions.** The Lantern seed page is versioned, and the
+versions are distinct method versions — results are never pooled
+across them. **Seed v1** (89 terms, sha256 `a3deb2e8…`): Lantern-domain
+vocabulary only; the exploratory runs 3–5 and the 2026-12-07
+temperature sweep ran on it. **Seed v2** (110 terms, sha256
+`e1bed7cc…`): v1 plus 21 method/craft terms (reverse engineering,
+protocol analysis, black-box testing, differential probing, state
+machine inference, fuzzing, controlled experiment, test oracle, …)
+that widen what the agent thinks to do — vocabulary only, no Lantern
+facts, no values, no instructions (David, 2026-12-07). Seed v2 lands
+with the decomposition/gap layer (§4.1) as **method v2**, first used
+by the full scored multi-condition run.
+
 Its task set is operational, scored against live simulator/system
 state, and reported per hole category:
 

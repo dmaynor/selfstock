@@ -2,20 +2,27 @@
   "instance": "lantern",
   "driver": "LLMDriver + deterministic MockChat (no real model)",
   "prompt": "prompt_selfstock",
-  "seed_terms": 89,
+  "seed_terms": 110,
   "meter": {
     "search_calls": 2,
     "experiment_calls": 1,
     "experiments_executed": 1,
     "entries_stored": 32,
     "retrieval_calls": 0,
-    "prompt_tokens": 3875,
+    "prompt_tokens": 4448,
     "completion_tokens": 235,
-    "elapsed_s": 1.905,
+    "elapsed_s": 2.149,
     "kb_entries": 32,
     "executed_experiment_entry_ids": [
       31
-    ]
+    ],
+    "decompositions": 0,
+    "gaps": 0,
+    "verdicts": {
+      "verified": 0,
+      "refuted": 0
+    },
+    "experiment_functions": {}
   },
   "kb_entries_by_kind": {
     "conclusion": 1,

@@ -89,3 +89,33 @@
 - safe envelope
 - known issue
 - KI-1
+
+<!-- Seed v2 (2026-12-07, David's ruling): the terms above are seed
+     v1 (89 terms, Lantern-domain vocabulary; runs 3-5 and the
+     temperature sweep ran on v1). The terms below are method/craft
+     vocabulary — they widen what the agent thinks to do, and carry
+     no Lantern facts, no values, and no instructions. Seed v2 is a
+     component of method v2 (with the decomposition/gap layer);
+     results are never pooled across seed versions. -->
+
+- reverse engineering
+- protocol analysis
+- product security analysis
+- security analysis using Python
+- black-box testing
+- differential probing
+- state machine inference
+- behavioural fingerprinting
+- boundary probing
+- input/output mapping
+- test oracle
+- error oracle
+- fuzzing
+- instrumentation
+- controlled experiment
+- variable isolation
+- baseline measurement
+- hypothesis testing
+- anomaly detection
+- side channel
+- observability
