@@ -129,6 +129,27 @@ layer and did not use it; the full scored multi-condition run is the
 first comparison in which the layer is part of condition D's method
 definition, and the paper reports it as such.
 
+**Prompt v2 (2026-12-07, David's ruling).** The method-v2
+demonstration run exercised the layer mechanically but measured
+nothing: its decomposition framed unknowns as documentation mapping,
+and its one logged gap was closed by reading. David's fix is the
+light touch — a prompt change, not machinery. Prompt v2 is
+`prompt_selfstock` v1 plus a new §7 stating two standing duties,
+verbatim in substance:
+
+1. **Verify research material with experimentation.**
+2. **Close any knowledge gaps with experimentation.**
+
+— researched material is not known until an experiment has tested
+it, and a gap is closed by a measurement, not by finding more text.
+Method v2's other components (seed v2, the decomposition/gap layer)
+are unchanged. **Considered and rejected (David, 2026-12-07):**
+gating or seeding the decomposition against a known-unknown /
+hole inventory — checking the agent's plan against the instance's
+ground-truth unknowns — was proposed after the demonstration run
+and rejected as too much machinery; the prompt duties above are the
+adopted intervention, and the layer stays as built.
+
 ## 5. Boundaries: what stays with the host
 
 The harness decides as little as possible about *how to solve* — and
