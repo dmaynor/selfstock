@@ -1,0 +1,86 @@
+{
+  "instance": "lantern",
+  "condition": "D_self_built",
+  "driver": "LLMDriver + real model via OpenAI-compatible endpoint",
+  "model_requested": "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+  "served_models": [
+    "NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4"
+  ],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "prompt": "prompt_selfstock",
+  "decomposition_required": true,
+  "tool_protocol_sha256": "ad1ccb649dfa0f275d3fff0853723acdaccaf96bf76f57df5b9d58f575b43e2c",
+  "seed_terms": 110,
+  "started_utc": "2026-12-07T13:58:10.662173+00:00",
+  "finished_utc": "2026-12-07T14:09:36.601986+00:00",
+  "duration_s": 685.9,
+  "meter": {
+    "search_calls": 38,
+    "experiment_calls": 5,
+    "experiments_executed": 4,
+    "entries_stored": 40,
+    "retrieval_calls": 0,
+    "prompt_tokens": 21454,
+    "completion_tokens": 2652,
+    "elapsed_s": 685.94,
+    "kb_entries": 40,
+    "executed_experiment_entry_ids": [
+      33,
+      37,
+      38,
+      39
+    ],
+    "decompositions": 2,
+    "gaps": 2,
+    "verdicts": {
+      "verified": 0,
+      "refuted": 0
+    },
+    "experiment_functions": {
+      "gap_discovery": 1,
+      "verify": 2,
+      "gap_closure": 2
+    }
+  },
+  "kb_entries_by_kind": {
+    "conclusion": 1,
+    "decomposition": 2,
+    "experiment": 5,
+    "gap": 2,
+    "source": 30
+  },
+  "kb": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-methodv2/kb.sqlite",
+    "sha256": "48b7ae8269a5ee716b1d6f7041652d89e302f04c66e6eb682d1740d2841112b3",
+    "bytes": 102400
+  },
+  "transcript": {
+    "path": "/home/violator_1_1/selfstock/instances/lantern/agents/nemotron3-nano-spark-methodv2/transcript.jsonl",
+    "sha256": "c079459961b156c139b7f8fea97fca4d98f888890362435f70cadfcb78659bb2",
+    "bytes": 84940
+  },
+  "serving": {
+    "note": "vLLM OpenAI-compatible endpoint; reasoning models must be served with their reasoning parser (here --reasoning-parser nemotron_v3) so message.content carries the model's answer in the harness's documented shape",
+    "temperature": 1.0,
+    "max_tokens": 4096
+  },
+  "conclusions": [
+    {
+      "id": 40,
+      "derived_from": [
+        5
+      ],
+      "text": "SET and SETACK message definitions have been located in the protocol specification."
+    }
+  ],
+  "checks": {
+    "searches_fired": true,
+    "experiments_attempted": true,
+    "experiments_executed": true,
+    "sources_stored": true,
+    "experiment_evidence_stored": true,
+    "conclusions_written": true,
+    "conclusions_cite_evidence": true
+  },
+  "pass": true
+}
