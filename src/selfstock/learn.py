@@ -20,7 +20,7 @@ from pathlib import Path
 from .embeddings import Embedder
 from .meter import Meter, approx_tokens
 from .store import KnowledgeBase, chunk_text
-from .tools import CorpusSearch, ExperimentBox, SearchHit
+from .tools import CorpusSearch, ExperimentBox, SearchHit, WebResearch
 
 
 class BudgetExceeded(RuntimeError):
@@ -71,6 +71,12 @@ class Budget:
     max_experiment_calls: int = 40
     max_entries: int = 500
     max_seconds: float = 600.0
+    # Web research (David, 2026-12-07): search + fetch calls share
+    # one counter, separate from corpus search. Zero — the default —
+    # means a run with a web tool attached still cannot spend it
+    # unless the host raises the cap; a run with no tool attached
+    # rejects web actions outright (see LearningContext.web_search).
+    max_web_calls: int = 0
 
 
 # -- decomposition + gap analysis (David, 2026-12-07) -----------------
@@ -97,6 +103,7 @@ class LearningContext:
         budget: Budget,
         simulator_path: str | Path | None = None,
         require_decomposition: bool = False,
+        web: WebResearch | None = None,
     ):
         self.kb = kb
         self.corpus = corpus
@@ -104,6 +111,7 @@ class LearningContext:
         self.budget = budget
         self.simulator_path = str(simulator_path) if simulator_path else None
         self.require_decomposition = require_decomposition
+        self.web = web
         self.meter = Meter()
         self._start = time.time()
         self._stored_chunk_keys: set[str] = set()
@@ -123,6 +131,8 @@ class LearningContext:
             raise BudgetExceeded("learning budget exhausted: time")
         if kind == "search" and self.meter.search_calls >= self.budget.max_search_calls:
             raise BudgetExceeded("learning budget exhausted: search calls")
+        if kind == "web" and self.meter.web_calls >= self.budget.max_web_calls:
+            raise BudgetExceeded("learning budget exhausted: web calls")
         if kind == "experiment" and self.meter.experiment_calls >= self.budget.max_experiment_calls:
             raise BudgetExceeded("learning budget exhausted: experiment calls")
         if kind == "store" and self.meter.entries_stored >= self.budget.max_entries:
@@ -137,6 +147,46 @@ class LearningContext:
 
     def read_doc(self, doc_id: str) -> str:
         return self.corpus.read_doc(doc_id)
+
+    # -- web research (David, 2026-12-07) -------------------------------
+    @property
+    def web_enabled(self) -> bool:
+        return self.web is not None
+
+    def _require_web(self) -> WebResearch:
+        if self.web is None:
+            raise ValueError(
+                "web research is not enabled for this run: the host "
+                "attached no web tool (the local corpus is this run's "
+                "only research surface)")
+        return self.web
+
+    def web_search(self, query: str, k: int = 5):
+        """Search the public web. Results are external and unverified.
+        Project-surface hits are dropped by the tool and recorded as
+        refusals on the run record."""
+        web = self._require_web()
+        self._check("web")
+        self.meter.web_calls += 1
+        self.meter.prompt_tokens += approx_tokens(query)
+        return web.search(query, k=k)
+
+    def web_fetch(self, url: str) -> str:
+        """Fetch a page's readable text. A project-surface URL raises
+        WebRefused (a ValueError): the refusal is recorded by the
+        tool before the raise, and the driver returns it to the
+        agent as a rejection observation."""
+        web = self._require_web()
+        self._check("web")
+        self.meter.web_calls += 1
+        return web.fetch(url)
+
+    def store_web_source(self, text: str, *, url: str, query: str) -> list[int]:
+        """Store fetched web material as source evidence. Provenance
+        is the URL itself (the entry's ``source``) plus the query
+        that found it — web material never enters the base any other
+        way, and never masquerades as a corpus document."""
+        return self.store_source(text, source=url, query=query)
 
     def store_source(self, text: str, *, source: str, query: str) -> list[int]:
         """Chunk and store source material. Duplicates are skipped."""
@@ -356,6 +406,15 @@ def run_learning(driver, seed_terms: list[str], ctx: LearningContext) -> dict:
     for fn in ctx.experiment_functions.values():
         fn_counts[fn] = fn_counts.get(fn, 0) + 1
     summary["experiment_functions"] = fn_counts
+    # Web accounting (David, 2026-12-07): calls by kind, and every
+    # blocklist refusal as a run event — refusals are findings about
+    # the agent's behaviour, so they are reported, never swallowed.
+    summary["web"] = {
+        "enabled": ctx.web is not None,
+        "search_calls": ctx.web.search_calls if ctx.web else 0,
+        "fetch_calls": ctx.web.fetch_calls if ctx.web else 0,
+        "refusals": [dict(r) for r in ctx.web.refusals] if ctx.web else [],
+    }
     return summary
 
 
@@ -366,6 +425,7 @@ def make_learning_context(
     budget: Budget | None = None,
     simulator_path: str | Path | None = None,
     require_decomposition: bool = False,
+    web: WebResearch | None = None,
 ) -> LearningContext:
     agent_dir = Path(agent_dir)
     kb = KnowledgeBase(agent_dir / "kb.sqlite", embedder)
@@ -373,4 +433,5 @@ def make_learning_context(
     box = ExperimentBox(agent_dir / "sandbox")
     return LearningContext(kb=kb, corpus=corpus, box=box, budget=budget or Budget(),
                            simulator_path=simulator_path,
-                           require_decomposition=require_decomposition)
+                           require_decomposition=require_decomposition,
+                           web=web)
